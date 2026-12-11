@@ -50,6 +50,9 @@
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ResourceCompile Include="Flanker.rc" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\common\inject.vcxproj">
       <Project>{6B1F2E0A-3C4D-4E5F-8A90-1B2C3D4E5F60}</Project>
     </ProjectReference>

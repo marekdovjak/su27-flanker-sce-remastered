@@ -121,14 +121,15 @@ If not, it leaves that part as it is and writes `unexpected ...` into the log.
 | F1, F2 | cockpit, outside view (the game's own) |
 | numeric keypad | look around in the cockpit: 4, 6, 8, 2, slanting 7, 9, 1, 3, straight ahead 5 (the game's own) |
 
-`game\flanker.ini` takes effect at the next start. A key that is missing has the default value.
+`game\flanker.ini` takes effect at the next start. It shows every setting with a comment; a key
+that is missing (a file of an older version) is added with its default value at the next start.
 
 | Section | Key | Default | Meaning |
 |---|---|---|---|
 | CD | `Emulate` | 1 | pretend there is the CD |
 | Display | `Windowed` | 1 | 0 = the original full screen |
 | | `DpiAware` | 1 | Windows does not blur the picture on a scaled desktop |
-| | `Renderer` | | what F12 chose last, written by the shim: `original-flat`, `high-res-flat`, `original-smooth`, `high-res-smooth`; missing = as the mission is started |
+| | `Renderer` | high-res-smooth | how a mission starts: `original-flat`, `high-res-flat`, `original-smooth`, `high-res-smooth`; F12 writes its choice here; empty = as the editor's Smooth Shading says |
 | | `Widescreen` | 1 | the high-res modes fill a wide window, see 5.15; 0 = always 4:3 |
 | | `Scaling` | fit | `fit` with black bars (4:3, in widescreen hardly any), `stretch` the whole window, `integer` whole multiples only |
 | | `Filter` | nearest | enlarging 640x480: `nearest` sharp pixels, `linear` blurred |
@@ -302,7 +303,8 @@ shim therefore always starts it that way, and when the mission runs it goes back
 what was asked for. The key is caught in `PeekMessageA`, the game never sees it.
 
 The choice is written to `flanker.ini` at once (`[Display] Renderer`) and the next mission
-starts with it. From then on it counts more than the editor's option Smooth Shading.
+starts with it. It counts more than the editor's option Smooth Shading. Without a choice a mission
+starts in high-res: smooth; an empty value leaves it to the editor's option.
 
 ### 5.13 60 pictures per second
 
@@ -553,6 +555,9 @@ Helpers in `tools\test\` (the help is at the top of each):
 | `sound.ps1` (+ `AudioMeter.cs`) | is there sound: the peak level of the simulator's audio |
 | `objs.ps1` | reads the simulator's memory while it runs (the cockpit's objects) |
 | `SendKey.cs` | a real key press (PrtScn), only while the simulator is in front |
+
+**A release:** change the version in `src\common\version.h`, then `tools\release.ps1` builds Release and
+packs `out\release\su27-flanker-sce-remastered-<version>.zip`; it goes to a GitHub release of the tag `v<version>`.
 
 `tools\pe.py`: the header and imports of a PE file. `tools\imm.py`: where a value appears in the code of
 `FSIM.LBB`. `tools\shapes\tree2obj.py`: a model of the game as OBJ (5.17); `tools\shapes\objgroups.py`:

@@ -15,9 +15,10 @@
 #include "hooks.h"
 #include "log.h"
 #include "models.h"
+#include "version.h"
 #include "window.h"
 
-#define SHIM_VERSION "0.4.1 (phase 4b: native OpenGL resolution, cockpit in Smooth Shading)"
+#define SHIM_VERSION FLANKER_VERSION_STRING
 
 namespace shim {
 Program program = Program::Other;

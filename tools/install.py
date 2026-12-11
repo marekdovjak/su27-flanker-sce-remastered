@@ -9,6 +9,9 @@ Layout of the result:
   game/cd/su27/cd/...   the CD-only data (videos, help); the game addresses
                         these as "<CD drive>:\\su27\\cd\\..."
   game/INSTALL.txt      source, date and SHA-256 of the executables
+  game/Flanker.exe, game/flanker_shim.dll
+                        copied from beside tools/ if they are there (a release
+                        zip); a build copies them there too
 
 Left out on purpose:
   OPENGL32.DLL, GLU32.DLL  1996 Microsoft software OpenGL; the system's
@@ -32,6 +35,12 @@ DEFAULT_SOURCE = os.path.join(os.path.dirname(ROOT), "Su27 Flanker Squadron Comm
 DEFAULT_DEST = os.path.join(ROOT, "game")
 SKIP = {"OPENGL32.DLL", "GLU32.DLL", "UNSETUP.EXE", "UNSETUP.INS"}
 HASHED = ["SU27.EXE", "FSIM.LBB"]
+# The version the shim is made for (its addresses only fit this one).
+SUPPORTED = {
+    "SU27.EXE": "2a2b35a5c9c543aeb818926e4c4d9dff4deb92efa82d36f2cf31e7509747341f",
+    "FSIM.LBB": "bb4725ce7e5a9a170a430bb5e9d46b3f7764bd412ec414fe1053957c6446d01a",
+}
+OURS = ["Flanker.exe", "flanker_shim.dll"]
 
 
 def sha256(path):
@@ -101,6 +110,18 @@ def main():
     with open(os.path.join(dest, "INSTALL.txt"), "w") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines[2:]))
+    for name in HASHED:
+        if sha256(os.path.join(dest, name)) != SUPPORTED[name]:
+            print(f"warning: {name} is not the version the shim is made for (Su-27 Flanker SCE 1.5);"
+                  " its fixes of the game's code are left out")
+
+    copied = [n for n in OURS if os.path.isfile(os.path.join(ROOT, n))]
+    for name in copied:
+        shutil.copy2(os.path.join(ROOT, name), dest)
+    if copied:
+        print(f"  {', '.join(copied)} -> {os.path.relpath(dest, ROOT)}")
+    print(f"start: {os.path.join(dest, 'Flanker.exe')}" if len(copied) == len(OURS)
+          else "now build the launcher and the shim: build.cmd Release")
 
 
 if __name__ == "__main__":

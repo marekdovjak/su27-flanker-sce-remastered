@@ -347,7 +347,8 @@ std::vector<Step> Steps() {
   return steps;
 }
 
-// The mission begins: with what F12 chose last, else as it was started.
+// The mission begins: as [Display] Renderer says (high-res smooth, or what F12
+// chose last), else as it was started.
 void Start() {
   g_started = true;
   g_kind = driver::Mode() == 8 ? Kind::OpenGL : Kind::Software;

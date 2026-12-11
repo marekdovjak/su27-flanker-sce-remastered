@@ -29,9 +29,10 @@ library, and the original game is left.
 - **A normal window:** you can resize, maximize and move it; **Alt+Enter** switches to full
   screen and back. The game is not blurred on a scaled desktop (125 %, 150 %).
 - **High resolution:** an own renderer redraws what the game draws, at the window's resolution,
-  with antialiasing. The HUD and the instruments are sharp. **F12** switches between four ways of
-  drawing: original flat, high-res flat, original smooth, high-res smooth. The originals stay
-  exactly as in 1997.
+  with antialiasing. The HUD and the instruments are sharp. A mission starts in *high-res smooth*;
+  **F12** switches between four ways of drawing: original flat, high-res flat, original smooth,
+  high-res smooth, and the next mission starts with the last one. The originals stay exactly as in
+  1997.
 - **Widescreen:** the high-res modes show more of the world left and right, also in the cockpit.
 - **60 pictures per second** instead of 32. The flight itself is not faster.
 - **Sound** keeps playing.
@@ -50,15 +51,38 @@ library, and the original game is left.
 
   With another version, the library leaves its changes to the game's code out and writes
   `unexpected ...` into its log.
-- **Visual Studio 2022 or newer**, with "Desktop development with C++" and the x86 tools. No other
-  libraries are needed.
 - **Python 3** (standard library only), for the installation.
 - **A graphics card with OpenGL.** Integrated graphics are enough.
+- Only to build it yourself: **Visual Studio 2022 or newer**, with "Desktop development with C++"
+  and the x86 tools. No other libraries are needed, and no Visual C++ runtime has to be installed
+  to play.
 
 ## Getting it running
 
+### From a release (no Visual Studio needed)
+
+1. Download the zip from
+   [Releases](https://github.com/marekdovjak/su27-flanker-sce-remastered/releases) and unpack it,
+   e.g. to `C:\Games\Flanker`.
+2. Make the game folder from the CD (E: is the CD drive or the mounted ISO):
+
+   ```powershell
+   cd C:\Games\Flanker
+   python -I tools\install.py --source E:\
+   ```
+
+   It unpacks the game into `game\` and copies `Flanker.exe` and `flanker_shim.dll` into it.
+3. Play: `game\Flanker.exe`.
+
+**Windows Defender or SmartScreen may warn about it.** `Flanker.exe` is not signed, and it loads a
+library into another program, which is what some malware does too. That is how the whole project
+works (see [How it works](#how-it-works)); the source of both files is in this repository, and you
+can build them yourself instead.
+
+### From the source
+
 ```powershell
-git clone <this repository> Flanker
+git clone https://github.com/marekdovjak/su27-flanker-sce-remastered.git Flanker
 cd Flanker
 
 # 1. Make the game folder game\ from the CD (E: is the CD drive or the mounted ISO).
@@ -71,10 +95,13 @@ python -I tools\install.py --source E:\
 .\game\Flanker.exe
 ```
 
+In both cases:
+
 - `--source` is the folder that has `su27\hd\data.z` on the CD.
 - `install.py --force` makes `game\` again, but it **deletes the saved missions** in it.
 - Instead of `build.cmd` you can open `Flanker.sln` in Visual Studio. **F5** starts the game.
 - `game\` is in `.gitignore`. Game files never go into git.
+- The version is in the files' properties and in the first line of `game\shim_FSIM.log`.
 
 Start one mission directly, without the editor:
 

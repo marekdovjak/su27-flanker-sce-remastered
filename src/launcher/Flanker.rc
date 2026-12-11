@@ -1,0 +1,4 @@
+#define VER_DESCRIPTION "Su-27 Flanker SCE launcher"
+#define VER_FILENAME "Flanker.exe"
+#define VER_FILETYPE VFT_APP
+#include "version_info.rc2"

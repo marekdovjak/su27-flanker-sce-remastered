@@ -1,0 +1,4 @@
+#define VER_DESCRIPTION "Su-27 Flanker SCE compatibility layer and renderer"
+#define VER_FILENAME "flanker_shim.dll"
+#define VER_FILETYPE VFT_DLL
+#include "version_info.rc2"

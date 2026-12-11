@@ -13,7 +13,7 @@ struct Config {
   bool fixMirroredText = true;     // [Display] FixMirroredText: OpenGL text bit order
   bool glNative = false;           // [Display] OpenGL: native | 640x480
   bool smoothShading = true;       // [Display] SmoothShading: F12 also has it in a game started without it
-  std::string renderer;            // [Display] Renderer: what F12 chose last, empty: as the mission is started
+  std::string renderer = "high-res-smooth";  // [Display] Renderer: how a mission starts, F12 keeps its choice here; empty: as the mission is started
   bool allStyles = false;          // [Debug] AllStyles: F12 also has grey, wireframe, edges
   bool traceModels = false;        // [Debug] TraceModels: log the 3D models drawn, dump them to game\models
   bool replaceModels = false;      // [Debug] ReplaceModels: Flanker 2.5 models from game\models (tried, not used)

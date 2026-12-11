@@ -38,6 +38,9 @@ constexpr char kDefaultIni[] =
     "OpenGL=640x480\r\n"
     "; Edge smoothing at the window's resolution: 0 = off, 2, 4 or 8 samples.\r\n"
     "Antialiasing=4\r\n"
+    "; How a mission starts: original-flat, high-res-flat, original-smooth, high-res-smooth;\r\n"
+    "; empty = as the editor's Smooth Shading says. F12 changes it, and the choice is kept here.\r\n"
+    "Renderer=high-res-smooth\r\n"
     "; F12 can switch to Smooth Shading even if the mission was started without it.\r\n"
     "SmoothShading=1\r\n"
     "; Letters in the high-res pictures: a font of Windows; empty = the game's own.\r\n"
@@ -54,7 +57,60 @@ constexpr char kDefaultIni[] =
     "Folder=\r\n"
     "\r\n"
     "[Window]\r\n"
-    "; Last position and size of the simulator window (saved automatically).\r\n";
+    "; Last position and size of the simulator window, saved when the simulator closes.\r\n"
+    "; Width/Height 0 = the largest whole multiple of 640x480 that fits, in the middle.\r\n"
+    "X=0\r\n"
+    "Y=0\r\n"
+    "Width=0\r\n"
+    "Height=0\r\n"
+    "Maximized=0\r\n"
+    "Fullscreen=0\r\n"
+    "\r\n"
+    "[Debug]\r\n"
+    "; For development; all 0 for playing.\r\n"
+    "; F12 also has grey, wireframe and flat with edges.\r\n"
+    "AllStyles=0\r\n"
+    "; Log what the game draws into shim_FSIM.log (large).\r\n"
+    "TraceDriver=0\r\n"
+    "; Log the 3D models the game draws and write them to models\\dump.\r\n"
+    "TraceModels=0\r\n"
+    "; Models from models\\<name>\\replace.ini in place of the game's (an experiment).\r\n"
+    "ReplaceModels=0\r\n";
+
+// Every key with its default: added to a file that lacks it (made by an older
+// version), so that the file always shows all settings.
+struct Key {
+  const char* section;
+  const char* key;
+  const char* value;
+};
+constexpr Key kKeys[] = {
+    {"CD", "Emulate", "1"},
+    {"Display", "Windowed", "1"},
+    {"Display", "DpiAware", "1"},
+    {"Display", "Scaling", "fit"},
+    {"Display", "Filter", "nearest"},
+    {"Display", "FixMirroredText", "1"},
+    {"Display", "OpenGL", "640x480"},
+    {"Display", "Antialiasing", "4"},
+    {"Display", "Renderer", "high-res-smooth"},
+    {"Display", "SmoothShading", "1"},
+    {"Display", "Font", "Consolas"},
+    {"Display", "SmoothCockpit", "1"},
+    {"Display", "Widescreen", "1"},
+    {"Display", "FrameRate", "60"},
+    {"Capture", "Folder", ""},
+    {"Window", "X", "0"},
+    {"Window", "Y", "0"},
+    {"Window", "Width", "0"},
+    {"Window", "Height", "0"},
+    {"Window", "Maximized", "0"},
+    {"Window", "Fullscreen", "0"},
+    {"Debug", "AllStyles", "0"},
+    {"Debug", "TraceDriver", "0"},
+    {"Debug", "TraceModels", "0"},
+    {"Debug", "ReplaceModels", "0"},
+};
 
 bool GetBool(const std::string& ini, const char* section, const char* key, bool def) {
   return GetPrivateProfileIntA(section, key, def ? 1 : 0, ini.c_str()) != 0;
@@ -85,17 +141,11 @@ Config Load(const std::string& iniPath) {
       std::fclose(f);
     }
   }
-  // Files from an older shim version: add the newer keys with their defaults.
-  if (GetStr(iniPath, "Display", "Scaling", "").empty()) {
-    WritePrivateProfileStringA("Display", "Scaling", "fit", iniPath.c_str());
-    WritePrivateProfileStringA("Display", "Filter", "nearest", iniPath.c_str());
-  }
-  if (GetStr(iniPath, "Display", "FixMirroredText", "").empty())
-    WritePrivateProfileStringA("Display", "FixMirroredText", "1", iniPath.c_str());
-  if (GetStr(iniPath, "Display", "OpenGL", "").empty()) {
-    WritePrivateProfileStringA("Display", "OpenGL", "640x480", iniPath.c_str());
-    WritePrivateProfileStringA("Display", "Antialiasing", "4", iniPath.c_str());
-  }
+  // A file of an older version: add the keys it lacks, with their defaults.
+  constexpr char kMissing[] = "\x01";
+  for (const Key& k : kKeys)
+    if (GetStr(iniPath, k.section, k.key, kMissing) == kMissing)
+      WritePrivateProfileStringA(k.section, k.key, k.value, iniPath.c_str());
 
   Config c;
   c.cdEmulate = GetBool(iniPath, "CD", "Emulate", c.cdEmulate);
@@ -109,7 +159,7 @@ Config Load(const std::string& iniPath) {
   c.fixMirroredText = GetBool(iniPath, "Display", "FixMirroredText", c.fixMirroredText);
   c.glNative = _stricmp(GetStr(iniPath, "Display", "OpenGL", "640x480").c_str(), "native") == 0;
   c.smoothShading = GetBool(iniPath, "Display", "SmoothShading", c.smoothShading);
-  c.renderer = GetStr(iniPath, "Display", "Renderer", "");
+  c.renderer = GetStr(iniPath, "Display", "Renderer", "high-res-smooth");
   c.allStyles = GetBool(iniPath, "Debug", "AllStyles", c.allStyles);
   c.font = GetStr(iniPath, "Display", "Font", c.font.c_str());
   c.smoothCockpit = GetBool(iniPath, "Display", "SmoothCockpit", c.smoothCockpit);
