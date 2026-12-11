@@ -1,0 +1,591 @@
+# Su-27 Flanker SCE on Windows 11: knowledge base
+
+How the game from 1997 was made to run on Windows 11 in a resizable window, with a
+sharp picture and 60 pictures per second: what was done, how, why, and what to watch
+out for. What is still planned is in `PLAN.md`.
+
+Two other documents go into more detail:
+
+- [renderer-prototype.md](renderer-prototype.md): our own renderer, every fix in it and how it was tested
+- [fsim-renderer.md](fsim-renderer.md): what was found out about the simulator's own code, with addresses
+
+## Contents
+
+1. [In short](#1-in-short)
+2. [What is where](#2-what-is-where)
+3. [From nothing to a running game](#3-from-nothing-to-a-running-game)
+4. [Keys and settings](#4-keys-and-settings)
+5. [How each thing was solved](#5-how-each-thing-was-solved)
+6. [What we know about the game](#6-what-we-know-about-the-game)
+7. [Traps](#7-traps)
+8. [Decisions and their reasons](#8-decisions-and-their-reasons)
+9. [How to find things out and how to test](#9-how-to-find-things-out-and-how-to-test)
+10. [What is not done](#10-what-is-not-done)
+
+---
+
+## 1. In short
+
+**The game is not rewritten and its files are not changed.** A small library of ours,
+`flanker_shim.dll` ("the shim"), is loaded into the original programs while they start.
+In their memory it redirects some calls to Windows and some functions of the game to
+our own. Delete the shim and the launcher, and the original game is left.
+
+```
+Flanker.exe                 our launcher
+  └─ SU27.EXE + shim        the original mission editor and main menu
+       └─ FSIM.LBB + shim   the original simulator (an ordinary EXE, only named .LBB)
+```
+
+| Problem | Solution | Section |
+|---|---|---|
+| The installer is 16-bit, Windows 11 cannot run it | our own unpacker in Python | 5.1 |
+| The game wants its CD | the shim pretends there is one | 5.4 |
+| Black full screen with a small picture in the middle | an ordinary resizable window | 5.5, 5.6 |
+| Letters in Smooth Shading are mirrored | the shim turns the bits around | 5.8 |
+| The picture freezes in the cockpit in Smooth Shading | the shim shows those pictures itself | 5.9 |
+| Only 640x480 | our own renderer, switched with F12 | 5.10 to 5.12 |
+| Only 32 pictures per second | a table in the game's memory is changed | 5.13 |
+| Silence after 1.5 seconds | the shim gives a lost flag back to the sound buffers | 5.14 |
+| Black bars left and right on a wide monitor | the game is given a wider camera and a wider frame for the cockpit | 5.15 |
+
+## 2. What is where
+
+Not in git: `original/` and `game/` (the game is copyrighted; everyone needs their own copy),
+`build/`, `out/` (screenshots), `re/` and `tools/_re/` (Ghidra).
+
+| Path | What it is |
+|---|---|
+| `src/launcher/main.cpp` | `Flanker.exe` |
+| `src/common/inject.cpp` | loads the shim into a program that is just starting |
+| `src/shim/shim.cpp` | start of the shim: which program is it in, read the settings, switch everything on |
+| `src/shim/hooks.cpp`, `iat.cpp` | calls to Windows and OpenGL that are redirected; F12 |
+| `src/shim/cdrom.cpp` | the pretended CD |
+| `src/shim/window.cpp` | the simulator's window, full screen, DPI |
+| `src/shim/gl_present.cpp` | everything the shim draws with OpenGL: scaling, our renderer's drawing |
+| `src/shim/driver.cpp` | the simulator's table of drawing functions, and its important memory (`driver.h`) |
+| `src/shim/renderer.cpp` | F12 modes, recording what the game draws |
+| `src/shim/glyph.cpp` | letters and HUD symbols as sharp shapes |
+| `src/shim/smooth_pixels.cpp` | smooth edges of the cockpit |
+| `src/shim/frame_rate.cpp` | pictures per second |
+| `src/shim/config.cpp` | `game\flanker.ini` |
+| `src/shim/log.cpp` | the logs |
+| `tools/install.py`, `is3extract.py` | make `game/` from the CD |
+| `tools/wintest.ps1` | test: start a mission, press keys, save screenshots |
+| `tools/probe.ps1` | test: start a program and list its windows |
+| `tools/re.ps1`, `ghidra_scripts/` | look into the game's machine code |
+
+Comments in the code mention phases of the original plan: 1 launcher and shim, 2 CD,
+3 window, 4 resizable window, 4b Smooth Shading at the window's resolution, 7 looking
+into the game's code, 8 and 9 our own renderer, 10 switching with F12.
+
+## 3. From nothing to a running game
+
+1. **The game folder:** `python -I tools\install.py --source <CD>` (Python 3, standard library
+   only). `<CD>` is the CD's drive, a mounted ISO, or a copy of the CD's files: the folder that
+   has `su27\hd\data.z`. Without `--source` it looks in `..\Su27 Flanker Squadron Commanders
+   Edition`, beside the repository. It makes `game\`. With `--force` it deletes an existing
+   `game\` first, **saved missions included**.
+2. **Build:** `build.cmd Release` (`Debug`, `Rebuild` as well), or open `Flanker.sln` in Visual
+   Studio 2022 or newer with the C++ x86 tools (toolset v143); F5 starts `game\Flanker.exe`.
+   C++20, x86, static runtime, output in `build\`. Both copy `Flanker.exe` and
+   `flanker_shim.dll` into `game\`.
+3. **Play:** `game\Flanker.exe`. The settings file `game\flanker.ini` is made at the first start.
+
+A single mission, without the editor:
+
+```
+game\Flanker.exe --fsim s0 d0 m"<full path>\game\MISSION\AIR1.MIS"      software, as without Smooth Shading
+game\Flanker.exe --fsim g s0 d0 m"<full path>\game\MISSION\AIR1.MIS"    Smooth Shading
+game\Flanker.exe --fsim s0 d0 p"<full path>\game\MISSION\SWEEP2.TRK"    a recorded flight (demo)
+```
+
+The addresses in the code belong to this version of the game (SHA-256):
+
+```
+FSIM.LBB  bb4725ce7e5a9a170a430bb5e9d46b3f7764bd412ec414fe1053957c6446d01a
+SU27.EXE  2a2b35a5c9c543aeb818926e4c4d9dff4deb92efa82d36f2cf31e7509747341f
+```
+
+Before the shim changes the game's code it checks that the expected bytes are there.
+If not, it leaves that part as it is and writes `unexpected ...` into the log.
+
+## 4. Keys and settings
+
+| Key in the simulator | What it does |
+|---|---|
+| **F12**, **Shift+F12** | next / previous way of drawing, see 5.12 |
+| **Alt+Enter** | full screen and back |
+| **PrtScn** | screenshot into `Pictures\Flanker`, see 5.16 |
+| S | pause (the game's own) |
+| F1, F2 | cockpit, outside view (the game's own) |
+| numeric keypad | look around in the cockpit: 4, 6, 8, 2, slanting 7, 9, 1, 3, straight ahead 5 (the game's own) |
+
+`game\flanker.ini` takes effect at the next start. A key that is missing has the default value.
+
+| Section | Key | Default | Meaning |
+|---|---|---|---|
+| CD | `Emulate` | 1 | pretend there is the CD |
+| Display | `Windowed` | 1 | 0 = the original full screen |
+| | `DpiAware` | 1 | Windows does not blur the picture on a scaled desktop |
+| | `Renderer` | | what F12 chose last, written by the shim: `original-flat`, `high-res-flat`, `original-smooth`, `high-res-smooth`; missing = as the mission is started |
+| | `Widescreen` | 1 | the high-res modes fill a wide window, see 5.15; 0 = always 4:3 |
+| | `Scaling` | fit | `fit` with black bars (4:3, in widescreen hardly any), `stretch` the whole window, `integer` whole multiples only |
+| | `Filter` | nearest | enlarging 640x480: `nearest` sharp pixels, `linear` blurred |
+| | `FixMirroredText` | 1 | see 5.8 |
+| | `OpenGL` | 640x480 | original Smooth Shading: `640x480`, or `native` = the window's resolution (5.7) |
+| | `Antialiasing` | 4 | smooth edges: 0, 2, 4, 8; high-res renderers and `OpenGL=native` |
+| | `SmoothShading` | 1 | 0 = F12 has only the flat modes in a mission started without Smooth Shading |
+| | `Font` | Consolas | letters in the high-res modes; empty = the game's own |
+| | `SmoothCockpit` | 1 | smooth edges of the cockpit's picture in the high-res modes, see 5.11 |
+| | `FrameRate` | 60 | pictures per second; 0 = the original 32 |
+| Capture | `Folder` | | where screenshots go; empty = `Pictures\Flanker` |
+| Window | all | | last position of the window, saved by the shim when the simulator closes |
+| Debug | `AllStyles` | 0 | F12 also has grey, wireframe and flat with edges |
+| | `TraceDriver` | 0 | log what the game draws |
+| | `TraceModels` | 0 | log the 3D models the game draws, write their vertices to `game\models\dump`, see 5.17 |
+| | `ReplaceModels` | 0 | Flanker 2.5 models in place of the game's (tried, not used), see 5.17 |
+
+**Logs:** `game\shim_SU27.log` (editor) and `game\shim_FSIM.log` (simulator). The one before
+is `.prev.log`; a second copy of the game running at the same time has `.<process id>.log`.
+Every 5 s the simulator's log has a line `StretchDIBits: 60.0/s` or `SwapBuffers: 60.0/s`.
+That is the number of pictures per second.
+
+## 5. How each thing was solved
+
+### 5.1 Installing without the installer
+
+The CD has InstallShield 3, whose first part is a 16-bit program. The whole game is in
+one archive, `su27\hd\data.z`. `is3extract.py` reads it (the format is described at its top;
+the files inside are compressed with PKWARE "implode"), `install.py` adds the videos and
+the help file from the CD.
+
+Left out on purpose: `OPENGL32.DLL` and `GLU32.DLL` (Microsoft's software OpenGL from 1996; the
+graphics card's own is used instead), `MFC42.DLL` and `MSVCRT.DLL` (Windows 11 has them),
+the uninstaller.
+
+### 5.2 Getting the shim into the game
+
+`inject.cpp`. The launcher starts the game's program *suspended* and adds the shim to
+the list of libraries the program needs, in memory only. Windows then loads it before
+the program runs its first instruction, as any other library of the program. When the
+editor starts the simulator, the shim in the editor does the same to it.
+
+### 5.3 Changing what the game does
+
+Three ways, all in memory:
+
+1. **Calls to Windows and OpenGL:** a program calls these through a table of addresses (IAT).
+   The shim writes its own addresses there (`hooks.cpp`, the list is at its end). In the
+   code a replacement is called `My_Something`, the real function `Real_Something`.
+2. **The simulator's own function pointers:** it draws through pointers so that it can
+   switch between software and OpenGL. The shim puts its functions in their place.
+3. **The simulator's code and data:** only where nothing else was possible.
+
+Everything of kinds 2 and 3:
+
+| Address | What | Why |
+|---|---|---|
+| `0x43AF19` | jump to `My_SetDriver` at its start | the game fills its drawing table here; ours goes in afterwards |
+| `0x482D68` | slots 0 and 11 of the drawing table (all 24 with `TraceDriver`) | end of a picture; polygons with a colour for each corner |
+| `0x47E314`, `0x47E318`, `0x47E31C`, `0x47E320` | pointers to: line, polygon, symbol, text | recording what the game draws |
+| `0x47E324` | pointer to: picture | noticing the cockpit |
+| `0x47E2E8` | pointer to: colour of a pixel | so that the game does not read our key colour |
+| `0x43D1B6` | one byte, 1 → 0x7F | the map is always loaded in a form that suits OpenGL too |
+| `0x462BB0` | the time of a picture, 18 values | pictures per second |
+| `0x465654`, `0x47E2DC` (bit `0x8`) | which driver draws, and "output by software" | switching with F12 |
+
+### 5.4 Playing without the CD
+
+`cdrom.cpp`. The editor goes through the drives C: to Z: and looks for one labelled
+`Flanker`, then for `<drive>:\su27\cd\video\anatoly.avi`. The shim picks the highest free
+letter, says its label is `Flanker`, and turns every path on it into `game\cd\...`. A real CD or
+a mounted ISO still works. The simulator itself does not check.
+
+### 5.5 An ordinary window
+
+`window.cpp`. The original window covers the screen and has no frame. The picture is a
+second window inside it, exactly 640x480, in the middle.
+
+- The shim tells the game the screen is 640x480, so it puts the inner window at 0, 0 by itself.
+- The outer window gets a normal frame. The game may no longer move or resize it.
+- The inner window always fills the outer one. The game does not know, it goes on drawing 640x480.
+- F10 and Alt alone do not open the window's menu, the game uses these keys.
+- The game hides the mouse cursor. The shim hides it only over the picture, not over the frame.
+- **DPI:** the game knows nothing about a scaled desktop (125 % etc.), so Windows would
+  enlarge its picture and blur it. The shim says the program takes care of that. The
+  editor is left as it was.
+
+### 5.6 Scaling the picture
+
+- **Software drawing** ends in one call of `StretchDIBits`. The shim changes where it draws to.
+- **OpenGL drawing** goes into an off-screen buffer of 640x480. At the end of the picture
+  the shim copies it into the window, enlarged (`gl_present.cpp`).
+
+### 5.7 Smooth Shading at the window's resolution (`OpenGL=native`)
+
+The game computes the 3D scene itself and gives OpenGL finished 2D points in a 640x480 space. The
+graphics card fills the polygons, so a larger off-screen buffer is enough for sharp edges.
+Text and pictures go into a second, transparent 640x480 buffer laid over it, so they keep
+their size. This came before our own renderer and is off by default: the original
+modes are meant to look original.
+
+### 5.8 Mirrored letters
+
+The game's font has the leftmost pixel in the lowest bit and tells OpenGL so
+(`GL_UNPACK_LSB_FIRST`). The driver (seen on AMD) ignores it for `glBitmap`. The shim does not
+pass that setting on and turns the bits around itself.
+
+### 5.9 The picture froze in the cockpit
+
+In Smooth Shading the game still draws the cockpit by software and puts it into the same
+window. Once OpenGL has drawn into a window, today's drivers no longer show such a
+picture. The shim therefore shows it through OpenGL as well (`glpresent::PresentDib`).
+
+### 5.10 Our own renderer ("high-res")
+
+**The idea:** let the game do all the work as before, and record the polygons, lines,
+symbols and letters it draws. Then draw them once more with the graphics card, at the
+window's resolution. The game draws finished 2D shapes in the right order, from back to
+front, so no 3D calculation is needed.
+
+**The difficult part** is what should stay as the game drew it, mainly the cockpit: where
+does it cover the scene? The answer is a **key colour** (palette index 250, which the game
+never uses):
+
+1. The game calls its function for a polygon; it gets `My_Polygon`.
+2. That records the polygon and lets the original draw it into the game's own picture,
+   **but in the key colour**.
+3. The cockpit and whatever else comes later is drawn over it as always.
+4. In the end the key colour in the game's picture marks exactly where the scene is seen.
+
+Four layers are then put together, from the bottom:
+
+| Layer | Resolution | What for |
+|---|---|---|
+| the picture as the game would have drawn it (`renderer::Under`) | 640x480 | pixels at edges that the sharp polygons do not quite cover |
+| recorded polygons, lines, symbols, letters | the window's, with antialiasing | what it is all about |
+| the game's picture, the key colour transparent | 640x480, edges smoothed | the cockpit and the rest |
+| what the game drew after the cockpit | the window's | instruments, HUD (5.11) |
+
+**Letters and symbols** are small bitmaps in the game. `glyph.cpp` draws letters with a
+Windows font of the same height (Consolas Bold), and turns symbols into smooth shapes.
+
+**Two styles:** *flat* has one colour for each surface, as software drawing; *smooth* has
+colours that blend, and translucent smoke and fire, as Smooth Shading. The game decides by
+its mode what it draws, so the mode is switched too. For smooth, the game runs its OpenGL
+driver with a switch of its own, "output by software" (it uses it for the cockpit); everything
+then goes through the functions that we record.
+
+### 5.11 The cockpit
+
+The panel is a ready-made picture of 640x775 and its neighbours (5.15), and everything on it (needles, scales, numbers,
+radar) is drawn over it with the same functions as the HUD. That gives two separate jobs:
+
+- **Instruments:** what comes after the panel's picture is kept out of the game's own picture
+  and drawn sharp on top. Looking around changes nothing about that: the game just moves the
+  picture and adds the one of the side.
+- **The panel itself** cannot get more detail, it has none. But its edges can be smooth: an
+  edge that is slightly slanted looks like a staircase, so a shader finds each stair and replaces
+  it by a slope. It looks far along an edge and is slow, so only the parts of the panel that
+  changed are done again.
+
+### 5.12 F12
+
+1. **original: flat**: software, 640x480
+2. **high-res: flat**: our renderer
+3. **original: smooth**: the game's Smooth Shading, 640x480
+4. **high-res: smooth**: our renderer
+
+The game can start with both of its drivers ready only if it starts with Smooth Shading. The
+shim therefore always starts it that way, and when the mission runs it goes back to
+what was asked for. The key is caught in `PeekMessageA`, the game never sees it.
+
+The choice is written to `flanker.ini` at once (`[Display] Renderer`) and the next mission
+starts with it. From then on it counts more than the editor's option Smooth Shading.
+
+### 5.13 60 pictures per second
+
+It was not slow, it was waiting: a table in the game says 31 ms for each picture, i.e. 32 per
+second. The shim writes 16 ms into all its rows, makes Windows' clock finer
+(`timeBeginPeriod(1)`), and shows the pictures in step with the monitor.
+
+**The flight is not faster.** The simulation has its own steps, 16 per second with 8 steps
+of the flight model in each, as many as the time that passed takes. The same flight at
+32, 60 and 120 pictures per second had the same clock, speed and height after 14 s.
+Recorded flights may look less smooth, they have only 16 steps per second.
+
+### 5.14 Sound
+
+The game went silent 1.5 seconds after the start. It plays its sound (11 kHz, 8 bit, mono) with
+four buffers in a circle. When one has been played, it zeroes all of the buffer's flags
+(`0x4346CA`), not just "done". Windows 95 did not mind; Windows 11 refuses a buffer without
+the flag "prepared", and the game then waits for that buffer forever. `My_waveOutWrite` in
+`hooks.cpp` gives the flag back.
+
+### 5.15 Widescreen
+
+Only in the high-res modes. The middle 640 pixels stay exactly what they were (60 degrees),
+the world goes on to the left and right of them: about 75 degrees in 16:9. `Frame::extra` pixels
+of the game are added on each side, at most 320 (8:3). All in `renderer.cpp`:
+
+- **The scene** (`My_Scene`). The game throws away what its camera does not see, before anything
+  is drawn. While its scene function (`0x4504D7`) runs, the camera sees further: its horizontal
+  scale (+0x1A) is made smaller and its half width in pixels (+0x20) larger by the same factor, so
+  every point stays where it was; its width (+8) is what the sky and the ground are made from.
+  The game's own drawing still ends at its clipping rectangle, only our polygons go on.
+- **The cockpit** (`My_Cockpit`). It is five pictures side by side: in front 640x775, left and
+  right of it 320 each, and two more below at the far ends. The game shows a window of 640
+  pixels of that, and moves it when the pilot looks around. While its cockpit function (`0x425534`)
+  runs, it is given a frame that is wider (`Target`, `Stride`, the clipping rectangle) and the
+  view centre is moved by the same amount. It then puts in the neighbouring pictures and
+  instruments by itself. The middle is copied back into the game's frame, the sides are
+  shown from the wide one.
+- It looks for what is in sight only when the pilot turns his head; `0x4631B4` |= 0x10 makes it
+  do so when the window changes its shape.
+- **The status line** of the outside views is stretched to all of the width.
+
+The map (F10) stays 4:3.
+
+### 5.16 Screenshots
+
+PrtScn saves the next picture as a PNG, as large as it is in the window, without the black bars
+(`capture.cpp`). It is read back from OpenGL just before the picture is shown, in each of the
+three places that show one: our new renderer, the 8-bit frames, the game's own Smooth Shading.
+Without OpenGL it is the 640x480 frame itself. The file is written on a thread of its own, so the
+game does not stop; the window's title names it for a few seconds.
+
+Windows 11 opens its Snipping Tool on PrtScn, and a program gets no key press for it. A low-level
+keyboard hook therefore takes the key, but only while the simulator's window is in front and no
+other key (Win, Alt, Ctrl, Shift) is held. Everywhere else PrtScn does what it always did.
+
+**Video** is left to Windows' Game Bar (Win+Alt+R, into `Videos\Captures`).
+
+### 5.17 3D models (tried)
+
+The game draws each 3D model with `FUN_0044e65c`. An aircraft is a tree of parts, each with its own
+matrix. A detour there (`models.cpp`) gets each model with its position and rotation relative to
+the camera, before anything is projected. With that, the Su-27 of Flanker 2.5 (textured, 1,359
+triangles, converted from its `.cmd` format) was drawn in place of the game's own, in the
+high-res modes: same place, the game's shadow and weapons kept, gear up or down as in the game.
+
+It works, but **it is not used**: the game's own models should keep their look, made more
+detailed if anything, with 2.5 only as a source of ideas. The code is there, off unless
+`[Debug] ReplaceModels=1`. How it works, how to set it up again, what the game's model data look
+like and the `.cmd` format: `docs/f25-models.md`.
+
+**The game's own models as OBJ:** with `[Debug] TraceModels=1` the shim writes every model it draws
+(vertices, levels of detail, faces with their colours) and every 3 s the whole tree of the nearest
+aircraft (each part's matrix and pivot, the colours of its paint scheme, the palette) to
+`game\models\dump\`. `tools\shapes\tree2obj.py` puts that together into an OBJ with a group
+per part, its MTL, and `parts.json` with each part's pivot and axes. The game's shadow is left out.
+Use F2 with `*` so that the own aircraft is the nearest. Faces are type 2 (front and back colour,
+normal), 3 (pattern, decals), 4 (only far away), 0 and 1 (lines); colours as `FUN_00434860`.
+
+**More detailed versions of the game's Su-27** (by the Codex CLI and by Meshy), with the outline
+and attachment points kept, hardly changed the look: put aside. Details in
+`docs/f25-models.md`.
+
+## 6. What we know about the game
+
+### Files
+
+| File | What it is |
+|---|---|
+| `SU27.EXE` | editor and main menu (MFC 4.2, ordinary Windows graphics) |
+| `FSIM.LBB` | the simulator, 565 kB, an ordinary 32-bit EXE |
+| `FSIM.EXE` | simulator of version 1.0 (1995), not used |
+| `MAP.LBB`, `MAP0.LBB` | the map (Crimea) |
+| `SHPLIB.LBB` | 3D models |
+| `SW00.IMG` to `SW07.IMG`, `SU27.PCX` | pictures (not looked into) |
+| `TECH.DAT` | technical data |
+| `MISSION\*.MIS`, `*.TRK` | missions, recorded flights |
+| `cd\su27\cd\Video\*.AVI` | videos in Indeo 3.2, which Windows 11 does not have |
+| `cd\su27\cd\HELP\FLANKER.HLP` | help in a format Windows 11 cannot open |
+
+The formats of the data files were not needed and are not known. In a mission file the time of
+day is the number at offset 8, in 1/16 s.
+
+### The simulator
+
+- **Start:** `fsim.lbb [g] s0 d0 m"<mission>"`; `g` = Smooth Shading, `p"<track>"` in place of `m` plays
+  a recorded flight. The options are in the editor under *File → Program Setup → Preferences →
+  Other*.
+- **Always 640x480**, software and OpenGL alike. The software picture has 256 colours; 10 to 245
+  are the game's, the rest are reserved for Windows.
+- **It draws back to front,** finished 2D polygons. There is no depth (z-buffer), neither in
+  software nor in OpenGL.
+- **Drawing goes through a table of 24 functions** at `0x482D68`, filled for mode 1 (software)
+  or 8 (OpenGL). There is also a mode 2, never used, with the same picture as software.
+- **Models skip the table** and call the polygon function through the pointer `0x47E318`.
+- **The end of a flight** is the dialog "Do you want to return to Mission Editor?".
+- **Other things it uses:** sound with `waveOut*`, the joystick with `joySetCapture` and
+  `joywin.ini`, TCP/IP for several players (`WSOCK32`). Videos and help are started as
+  `mplayer` and `winhlp32` with paths on the CD (the shim turns them into `game\cd\...`).
+- **Saved games** go to `HKLM\Software\SSI\SU27\SavedGames`; Windows redirects that to the
+  user's part of the registry by itself, nothing needs to be done.
+
+### The editor
+
+- It draws its map into an 8-bit picture as large as its window, with a palette of its own;
+  that it gets 32 bits per pixel from `GetDeviceCaps` does not bother it.
+- Options of the simulator, under *File → Program Setup → Preferences → Other*: `Smooth
+  Shading`, `Autoswitch to resolution 640x480` (the original ran full screen, at the desktop's
+  resolution or at 640x480) and `Use Microsoft DirectX` (never looked into).
+- Without the CD it says "No CD/correct files - Please, insert the Flanker CD-ROM" (5.4).
+
+### Addresses worth knowing
+
+All with meaning and types in `src/shim/driver.h`, more in [fsim-renderer.md](fsim-renderer.md).
+
+| Address | What |
+|---|---|
+| `0x47E290` | where software drawing goes (a pointer to 8-bit pixels) |
+| `0x465084` | the 640x480 picture |
+| `0x47E2A2`, `0x47E2A4` | centre of the view; all points are relative to it, y goes down |
+| `0x47E2A6` | the clipping rectangle |
+| `0x47E2AE`, `0x47E2B2`, `0x47E2B4` | colour, kind of filling, pattern |
+| `0x465654` | mode: 1 software, 8 OpenGL |
+| `0x47E2DC` | flags: `0x8` output by software, `0x10` the next polygon is smoke |
+| `0x4629F4` | step of the start, 7 = the mission runs |
+| `0x44E65C` | draws the 3D models |
+| `0x4381D0` | main loop of the simulation |
+| `0x436750` | waits and shows the picture |
+
+## 7. Traps
+
+These cost the most time.
+
+- **The game's drawing functions do not keep the EBX register**, and our compiler relies on
+  it. They are only called through the small wrappers in `renderer.cpp` (`SoftPolygon`, `SoftLine`, ...). Without
+  them colours are random.
+- **A repaint of the window sends the same picture again without any polygons.** Hence
+  our renderer keeps the polygons of the last picture. A screenshot with `PrintWindow`
+  counts as a repaint as well.
+- **The first picture comes before OpenGL is ready.** Nothing may be switched until the
+  mission runs (`driver::MissionRuns`).
+- **Key colour:** 0 and 7 cannot be used, the game draws distant objects with them.
+- **The OpenGL driver hides a number in the upper byte of a symbol's width.** Software then takes it
+  for the width and the HUD falls apart. `My_Symbol` removes it.
+- **Filling mode 6** exists only for the OpenGL driver. Software fills it black.
+- **Patterns must not be averaged.** Fire is a red and yellow chessboard with yellow in the same
+  pattern on top; the result is yellow.
+- **Polygons must be filled as the game does it** (`FillBands` in `gl_present.cpp`): in horizontal
+  bands and half a pixel wider. A triangle fan gives wrong shapes, some polygons are not convex.
+- **Screenshots in full screen are old.** The graphics driver shows full screen past the desktop. Only
+  DXGI desktop duplication sees the real picture.
+- **The original's frame time is a table, not one number.** When a picture is late, the game goes
+  one row down, to a slower one. All rows have to be changed.
+- **A synchronized folder** (OneDrive and the like) may lock files while they are built. If it gets
+  in the way, keep the repository, or at least `build\` and `game\`, outside it.
+
+## 8. Decisions and their reasons
+
+- **No rewrite.** There is no source code, and rewriting the machine code would take many months. What
+  was missing (window, CD, sharpness) can be had from outside.
+- **C++, 32-bit, no other libraries.** The shim runs inside a 32-bit game.
+- **OpenGL for our renderer, not Direct3D.** The game draws into the same window with
+  OpenGL anyway, one context can be used for both.
+- **The originals stay original:** 640x480 with jagged edges, as in 1997. Sharpness is what the
+  high-res modes are for.
+- **high-res: flat keeps the bands in the sky** of the original. high-res: smooth blends them.
+- **Letters in Consolas Bold:** of the fonts every Windows 11 has, the closest to the
+  game's (same weight, zero with a slash).
+- **Integrated graphics are enough.** On a laptop with two cards Windows gives an unknown
+  program the saving one. Measured: integrated Intel graphics manage about 230 pictures per
+  second, and the dedicated card draws exactly the same picture. For a test, the NVIDIA card can be chosen with
+  the environment variable `SHIM_MCCOMPAT=0x800000001`, set before the game is started.
+- **A change in the picture is done only when** screenshots of the original and the new one have
+  been compared side by side.
+
+## 9. How to find things out and how to test
+
+### Looking into the game's code
+
+Ghidra 12.2 and JDK 25 go into `tools\_re\` (addresses for download at the top of `re.ps1`).
+
+```
+& .\tools\re.ps1 -Import                                   once, takes minutes
+& .\tools\re.ps1 -Query "dec:0043af19" -QueryOut re\out\q.txt
+& .\tools\re.ps1 -Gui
+```
+
+| Query | Result |
+|---|---|
+| `dec:ADDR` | the function as C |
+| `dis:FROM-TO` | machine instructions |
+| `refs:FROM-TO` | who uses these addresses |
+| `callers:ADDR` | who calls the function |
+| `mk:ADDR` | as `dec`, for code Ghidra did not recognize as a function |
+
+What worked well: first let the shim log calls (`TraceDriver=1` for drawing), so it is
+clear what the game really does. Only then read the code around it.
+
+### Testing
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\wintest.ps1 -OutDir out\t -Mission AIR1.MIS -Keys F2,S,F12,F12,F12,F12
+```
+
+It starts a mission, presses keys in its window, saves a screenshot after each and closes the
+game. The help at its top says more. The simulator is up in about 1 s. First check that no
+game is running already.
+
+- **The same moment in all modes:** pause with S, then F12 four times.
+- **Is the original untouched?** After a full round of F12 it must not differ by a single pixel.
+- **Recorded flights fly by themselves,** so they show a lot without a pilot. Day: `SWEEP1.TRK`,
+  `SWEEP2.TRK`; night: `PINPOINT.TRK`, `SHIP2.TRK`; explosions: `GATTACK1.TRK`, `GATTACK2.TRK`; the
+  longest: `game\New missions\MISSIONS\SCRAMBLE\SCRAMBLE.TRK`.
+- **A test that presses F12 changes the mode of the next mission** (`Renderer` in `flanker.ini`): put
+  the file back afterwards.
+- **A crash every time at the same moment:** in `T_FREEF.MIS` without a pilot the plane hits the ground at
+  game time 12:50:23. Good for comparing the flight before and after a change.
+- **Outside view close up:** F2, then the keypad's `*` zooms in (`Multiply` for wintest), `/` out,
+  2 4 6 8 move around the plane.
+
+Helpers in `tools\test\` (the help is at the top of each):
+
+| Script | What it does |
+|---|---|
+| `run.ps1` | build, `wintest.ps1`, then the lines of the log that match; pictures in `out\test\<name>` |
+| `grid.ps1`, `four.ps1` | pictures side by side, labelled; `four.ps1` cuts them to the game's 4:3 picture |
+| `perf.ps1` | GPU, CPU and memory of the simulator during a recorded flight |
+| `sound.ps1` (+ `AudioMeter.cs`) | is there sound: the peak level of the simulator's audio |
+| `objs.ps1` | reads the simulator's memory while it runs (the cockpit's objects) |
+| `SendKey.cs` | a real key press (PrtScn), only while the simulator is in front |
+
+`tools\pe.py`: the header and imports of a PE file. `tools\imm.py`: where a value appears in the code of
+`FSIM.LBB`. `tools\shapes\tree2obj.py`: a model of the game as OBJ (5.17); `tools\shapes\objgroups.py`:
+keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
+(`docs/f25-models.md`).
+
+## 10. What is not done
+
+### Limits of the picture
+
+- **The panel of the cockpit has no more detail than in 640x480.** Its edges are smooth and the
+  instruments on it sharp, but the numbers on the dials and the labels are part of the picture.
+- **Corners of polygons lie on whole pixels of 640x480,** because that is what the game sends.
+  Edges are sharp, but distant things jump a little as they move.
+- **The original modes and the map are 4:3.** Only the high-res modes are wide (5.15).
+- **Distant roads** are continuous in the high-res modes, the original shows them dotted.
+
+### Not tested
+
+- a fight flown by a human, a flight longer than a few minutes
+- the whole way through the editor: start a mission, fly, come back, start another
+- the mouse in the simulator: its position is not converted to 640x480 (it does not seem to be used)
+- joystick, several players over the network
+- minimizing, Alt+Tab
+- videos and help (they need formats Windows 11 does not have)
+- "Use Microsoft DirectX" in the editor's options
+- a replaced palette, e.g. flashes (no wrong colours were seen so far)
+
+### Ideas
+
+The two that are planned are in [PLAN.md](../PLAN.md): a vector cockpit and modern controls.
+Others:
+
+- **Detailed 3D models:** tried and put aside (5.17).
+- a wider field of view
+- videos converted to a format of today, help as a web page

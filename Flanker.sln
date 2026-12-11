@@ -1,0 +1,57 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Flanker", "src\launcher\Flanker.vcxproj", "{7C2A3F1B-4D5E-4F60-9BA1-2C3D4E5F6071}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "flanker_shim", "src\shim\flanker_shim.vcxproj", "{8D3B4A2C-5E6F-4071-ACB2-3D4E5F607182}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "inject", "src\common\inject.vcxproj", "{6B1F2E0A-3C4D-4E5F-8A90-1B2C3D4E5F60}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{9E4C5B3D-6F70-4182-BDC3-4E5F60718293}"
+	ProjectSection(SolutionItems) = preProject
+		.gitignore = .gitignore
+		build.cmd = build.cmd
+		PLAN.md = PLAN.md
+		README.md = README.md
+		src\Flanker.props = src\Flanker.props
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{AF5D6C4E-7081-4293-8ED4-5F6071829304}"
+	ProjectSection(SolutionItems) = preProject
+		tools\install.py = tools\install.py
+		tools\is3extract.py = tools\is3extract.py
+		tools\probe.ps1 = tools\probe.ps1
+		tools\wintest.ps1 = tools\wintest.ps1
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x86 = Debug|x86
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7C2A3F1B-4D5E-4F60-9BA1-2C3D4E5F6071}.Debug|x86.ActiveCfg = Debug|Win32
+		{7C2A3F1B-4D5E-4F60-9BA1-2C3D4E5F6071}.Debug|x86.Build.0 = Debug|Win32
+		{7C2A3F1B-4D5E-4F60-9BA1-2C3D4E5F6071}.Release|x86.ActiveCfg = Release|Win32
+		{7C2A3F1B-4D5E-4F60-9BA1-2C3D4E5F6071}.Release|x86.Build.0 = Release|Win32
+		{8D3B4A2C-5E6F-4071-ACB2-3D4E5F607182}.Debug|x86.ActiveCfg = Debug|Win32
+		{8D3B4A2C-5E6F-4071-ACB2-3D4E5F607182}.Debug|x86.Build.0 = Debug|Win32
+		{8D3B4A2C-5E6F-4071-ACB2-3D4E5F607182}.Release|x86.ActiveCfg = Release|Win32
+		{8D3B4A2C-5E6F-4071-ACB2-3D4E5F607182}.Release|x86.Build.0 = Release|Win32
+		{6B1F2E0A-3C4D-4E5F-8A90-1B2C3D4E5F60}.Debug|x86.ActiveCfg = Debug|Win32
+		{6B1F2E0A-3C4D-4E5F-8A90-1B2C3D4E5F60}.Debug|x86.Build.0 = Debug|Win32
+		{6B1F2E0A-3C4D-4E5F-8A90-1B2C3D4E5F60}.Release|x86.ActiveCfg = Release|Win32
+		{6B1F2E0A-3C4D-4E5F-8A90-1B2C3D4E5F60}.Release|x86.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{AF5D6C4E-7081-4293-8ED4-5F6071829304} = {9E4C5B3D-6F70-4182-BDC3-4E5F60718293}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {B06E7D5F-8192-43A4-9FE5-607182930415}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,11 @@
+// Peak level of a process's audio session (Windows Core Audio), for sound.ps1.
+using System; using System.Runtime.InteropServices;
+[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDE {}
+[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IMMDE { int a(); int GetDefaultAudioEndpoint(int f,int r,out IMMD d); }
+[ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IMMD { int Activate(ref Guid i,int c,IntPtr p,[MarshalAs(UnmanagedType.IUnknown)] out object o); }
+[ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISM2 { int a(); int b(); int GetSessionEnumerator(out ISE e); }
+[ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISE { int GetCount(out int n); int GetSession(int i,[MarshalAs(UnmanagedType.IUnknown)] out object s); }
+[ComImport, Guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISC2 { int GetState(out int s); int b();int c();int d();int e();int f();int g();int h();int i();int j();int k(); int GetProcessId(out uint p); }
+[ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IMI { int GetPeakValue(out float p); }
+[ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISAV { int a(); int GetMasterVolume(out float v); int c(); int GetMute(out int m); }
+public static class Meter { public static string Peak(uint pid){ IMMD d; ((IMMDE)new MMDE()).GetDefaultAudioEndpoint(0,0,out d); object o; var g=typeof(ISM2).GUID; d.Activate(ref g,23,IntPtr.Zero,out o); ISE e; ((ISM2)o).GetSessionEnumerator(out e); int n; e.GetCount(out n); for(int i=0;i<n;i++){ object s; e.GetSession(i,out s); uint p; ((ISC2)s).GetProcessId(out p); if(p==pid){ float f,v; int m,st; ((IMI)s).GetPeakValue(out f); ((ISAV)s).GetMasterVolume(out v); ((ISAV)s).GetMute(out m); ((ISC2)s).GetState(out st); return "peak="+f.ToString("0.000")+" vol="+v+" mute="+m+" state="+st; } } return "no session"; } }

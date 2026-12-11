@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{8D3B4A2C-5E6F-4071-ACB2-3D4E5F607182}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>flanker_shim</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\Flanker.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <!-- Exports ShimAttach as ordinal 1: the import entry the launcher adds to the game. -->
+      <ModuleDefinitionFile>shim.def</ModuleDefinitionFile>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="shim.cpp" />
+    <ClCompile Include="hooks.cpp" />
+    <ClCompile Include="cdrom.cpp" />
+    <ClCompile Include="smooth_pixels.cpp" />
+    <ClCompile Include="window.cpp" />
+    <ClCompile Include="gl_present.cpp" />
+    <ClCompile Include="frame_rate.cpp" />
+    <ClCompile Include="glyph.cpp" />
+    <ClCompile Include="config.cpp" />
+    <ClCompile Include="iat.cpp" />
+    <ClCompile Include="log.cpp" />
+    <ClCompile Include="driver.cpp" />
+    <ClCompile Include="renderer.cpp" />
+    <ClCompile Include="capture.cpp" />
+    <ClCompile Include="models.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="shim.h" />
+    <ClInclude Include="hooks.h" />
+    <ClInclude Include="cdrom.h" />
+    <ClInclude Include="smooth_pixels.h" />
+    <ClInclude Include="window.h" />
+    <ClInclude Include="gl_present.h" />
+    <ClInclude Include="frame_rate.h" />
+    <ClInclude Include="glyph.h" />
+    <ClInclude Include="config.h" />
+    <ClInclude Include="iat.h" />
+    <ClInclude Include="log.h" />
+    <ClInclude Include="driver.h" />
+    <ClInclude Include="renderer.h" />
+    <ClInclude Include="capture.h" />
+    <ClInclude Include="models.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="shim.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\common\inject.vcxproj">
+      <Project>{6B1F2E0A-3C4D-4E5F-8A90-1B2C3D4E5F60}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

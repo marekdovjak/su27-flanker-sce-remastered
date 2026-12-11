@@ -1,0 +1,146 @@
+#include "config.h"
+
+#include <windows.h>
+
+#include <cstdio>
+#include <cstring>
+
+namespace config {
+namespace {
+
+constexpr char kDefaultIni[] =
+    "; Su-27 Flanker SCE for Windows 11 - settings of flanker_shim.dll\r\n"
+    "; 1 = on, 0 = off. Changes apply at the next start of the game.\r\n"
+    "\r\n"
+    "[CD]\r\n"
+    "; Pretend the Flanker CD is in a drive; its files are read from game\\cd.\r\n"
+    "Emulate=1\r\n"
+    "\r\n"
+    "[Display]\r\n"
+    "; Simulator in a normal, resizable window instead of a black full-screen backdrop.\r\n"
+    "; In the window: Alt+Enter switches to borderless full screen and back.\r\n"
+    "Windowed=1\r\n"
+    "; Tell Windows the simulator handles display scaling, so the picture is not blurred.\r\n"
+    "DpiAware=1\r\n"
+    "; How the 640x480 picture fills the window:\r\n"
+    ";   fit     = as large as possible, 4:3, black bars\r\n"
+    ";   stretch = fill the whole window\r\n"
+    ";   integer = only whole multiples (2x, 3x...), sharpest pixels\r\n"
+    "Scaling=fit\r\n"
+    "; nearest = sharp pixels, linear = smooth\r\n"
+    "Filter=nearest\r\n"
+    "; Smooth Shading: show the letters of on-screen text the right way round\r\n"
+    "; (today's OpenGL drivers draw them mirrored; 0 = original behaviour).\r\n"
+    "FixMirroredText=1\r\n"
+    "; The original Smooth Shading (OpenGL) views:\r\n"
+    ";   640x480 = original 640x480 picture, enlarged like the software mode\r\n"
+    ";   native  = polygons drawn sharp at the window's resolution\r\n"
+    "OpenGL=640x480\r\n"
+    "; Edge smoothing at the window's resolution: 0 = off, 2, 4 or 8 samples.\r\n"
+    "Antialiasing=4\r\n"
+    "; F12 can switch to Smooth Shading even if the mission was started without it.\r\n"
+    "SmoothShading=1\r\n"
+    "; Letters in the high-res pictures: a font of Windows; empty = the game's own.\r\n"
+    "Font=Consolas\r\n"
+    "; The cockpit in the high-res pictures: 1 = smooth edges, 0 = the original's pixels.\r\n"
+    "SmoothCockpit=1\r\n"
+    "; The high-res pictures show more of the world left and right in a wide window; 0 = always 4:3.\r\n"
+    "Widescreen=1\r\n"
+    "; Pictures per second in the simulator (the original has 32); 0 = original.\r\n"
+    "FrameRate=60\r\n"
+    "\r\n"
+    "[Capture]\r\n"
+    "; Where PrtScn puts screenshots of the simulator; empty = Pictures\\Flanker.\r\n"
+    "Folder=\r\n"
+    "\r\n"
+    "[Window]\r\n"
+    "; Last position and size of the simulator window (saved automatically).\r\n";
+
+bool GetBool(const std::string& ini, const char* section, const char* key, bool def) {
+  return GetPrivateProfileIntA(section, key, def ? 1 : 0, ini.c_str()) != 0;
+}
+
+int GetInt(const std::string& ini, const char* section, const char* key, int def) {
+  return static_cast<int>(GetPrivateProfileIntA(section, key, def, ini.c_str()));
+}
+
+std::string GetStr(const std::string& ini, const char* section, const char* key, const char* def) {
+  char buf[MAX_PATH];
+  GetPrivateProfileStringA(section, key, def, buf, sizeof(buf), ini.c_str());
+  return buf;
+}
+
+void SetInt(const std::string& ini, const char* section, const char* key, int value) {
+  char buf[16];
+  std::snprintf(buf, sizeof(buf), "%d", value);
+  WritePrivateProfileStringA(section, key, buf, ini.c_str());
+}
+
+}  // namespace
+
+Config Load(const std::string& iniPath) {
+  if (GetFileAttributesA(iniPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
+    if (FILE* f = std::fopen(iniPath.c_str(), "wb")) {
+      std::fwrite(kDefaultIni, 1, sizeof(kDefaultIni) - 1, f);
+      std::fclose(f);
+    }
+  }
+  // Files from an older shim version: add the newer keys with their defaults.
+  if (GetStr(iniPath, "Display", "Scaling", "").empty()) {
+    WritePrivateProfileStringA("Display", "Scaling", "fit", iniPath.c_str());
+    WritePrivateProfileStringA("Display", "Filter", "nearest", iniPath.c_str());
+  }
+  if (GetStr(iniPath, "Display", "FixMirroredText", "").empty())
+    WritePrivateProfileStringA("Display", "FixMirroredText", "1", iniPath.c_str());
+  if (GetStr(iniPath, "Display", "OpenGL", "").empty()) {
+    WritePrivateProfileStringA("Display", "OpenGL", "640x480", iniPath.c_str());
+    WritePrivateProfileStringA("Display", "Antialiasing", "4", iniPath.c_str());
+  }
+
+  Config c;
+  c.cdEmulate = GetBool(iniPath, "CD", "Emulate", c.cdEmulate);
+  c.windowed = GetBool(iniPath, "Display", "Windowed", c.windowed);
+  c.dpiAware = GetBool(iniPath, "Display", "DpiAware", c.dpiAware);
+
+  const std::string scaling = GetStr(iniPath, "Display", "Scaling", "fit");
+  if (_stricmp(scaling.c_str(), "stretch") == 0) c.scaling = Scaling::Stretch;
+  else if (_stricmp(scaling.c_str(), "integer") == 0) c.scaling = Scaling::Integer;
+  c.linearFilter = _stricmp(GetStr(iniPath, "Display", "Filter", "nearest").c_str(), "linear") == 0;
+  c.fixMirroredText = GetBool(iniPath, "Display", "FixMirroredText", c.fixMirroredText);
+  c.glNative = _stricmp(GetStr(iniPath, "Display", "OpenGL", "640x480").c_str(), "native") == 0;
+  c.smoothShading = GetBool(iniPath, "Display", "SmoothShading", c.smoothShading);
+  c.renderer = GetStr(iniPath, "Display", "Renderer", "");
+  c.allStyles = GetBool(iniPath, "Debug", "AllStyles", c.allStyles);
+  c.font = GetStr(iniPath, "Display", "Font", c.font.c_str());
+  c.smoothCockpit = GetBool(iniPath, "Display", "SmoothCockpit", c.smoothCockpit);
+  c.widescreen = GetBool(iniPath, "Display", "Widescreen", c.widescreen);
+  c.frameRate = GetInt(iniPath, "Display", "FrameRate", c.frameRate);
+  c.antialiasing = GetInt(iniPath, "Display", "Antialiasing", c.antialiasing);
+  c.captureFolder = GetStr(iniPath, "Capture", "Folder", "");
+  c.traceModels = GetBool(iniPath, "Debug", "TraceModels", false);
+  c.replaceModels = GetBool(iniPath, "Debug", "ReplaceModels", false);
+  c.traceDriver = GetBool(iniPath, "Debug", "TraceDriver", false);
+
+  c.winX = GetInt(iniPath, "Window", "X", 0);
+  c.winY = GetInt(iniPath, "Window", "Y", 0);
+  c.winWidth = GetInt(iniPath, "Window", "Width", 0);
+  c.winHeight = GetInt(iniPath, "Window", "Height", 0);
+  c.winMaximized = GetBool(iniPath, "Window", "Maximized", false);
+  c.winFullscreen = GetBool(iniPath, "Window", "Fullscreen", false);
+  return c;
+}
+
+void SaveWindow(const std::string& iniPath, const Config& c) {
+  SetInt(iniPath, "Window", "X", c.winX);
+  SetInt(iniPath, "Window", "Y", c.winY);
+  SetInt(iniPath, "Window", "Width", c.winWidth);
+  SetInt(iniPath, "Window", "Height", c.winHeight);
+  SetInt(iniPath, "Window", "Maximized", c.winMaximized ? 1 : 0);
+  SetInt(iniPath, "Window", "Fullscreen", c.winFullscreen ? 1 : 0);
+}
+
+void SaveRenderer(const std::string& iniPath, const char* name) {
+  WritePrivateProfileStringA("Display", "Renderer", name, iniPath.c_str());
+}
+
+}  // namespace config
