@@ -127,6 +127,7 @@ Kind g_kind = Kind::Software;
 Style g_style = Style::Flat;
 bool g_started = false;      // the mission runs
 bool g_glPresent = false;    // 8-bit frames go through OpenGL from now on
+bool g_noHighRes = false;    // its pictures could not be shown, see SoftwareFrame
 Frame g_frame;  // being recorded
 Frame g_shown;  // the last one shown: a repaint of the window brings no new polygons
 
@@ -313,7 +314,10 @@ void HookScene() {
   jump(tramp + sizeof(kExpected), kScene + sizeof(kExpected));
   g_scene = reinterpret_cast<SceneFn>(tramp);
   DWORD old;
-  VirtualProtect(code, sizeof(kExpected), PAGE_EXECUTE_READWRITE, &old);
+  if (!VirtualProtect(code, sizeof(kExpected), PAGE_EXECUTE_READWRITE, &old)) {
+    LOG("renderer: %#lx cannot be written, no widescreen", kScene);
+    return;
+  }
   jump(code, reinterpret_cast<DWORD>(&My_Scene));
   VirtualProtect(code, sizeof(kExpected), old, &old);
   FlushInstructionCache(GetCurrentProcess(), code, sizeof(kExpected));
@@ -322,7 +326,10 @@ void HookScene() {
     LOG("renderer: unexpected cockpit function %#lx, it is not for wide screens", *pointer);
     return;
   }
-  VirtualProtect(pointer, sizeof(*pointer), PAGE_READWRITE, &old);
+  if (!VirtualProtect(pointer, sizeof(*pointer), PAGE_READWRITE, &old)) {
+    LOG("renderer: %#lx cannot be written, the cockpit is not for wide screens", kCockpitPtr);
+    return;
+  }
   *pointer = reinterpret_cast<DWORD>(&My_Cockpit);
   VirtualProtect(pointer, sizeof(*pointer), old, &old);
 }
@@ -335,14 +342,19 @@ struct Step {
   const char* key;  // in flanker.ini, nullptr: it is not remembered
 };
 
+// The high-res pictures are shown through OpenGL in the shim's window: not in
+// the original full screen ([Display] Windowed=0), nor once that did not work.
+bool HighRes() { return window::Active() && !g_noHighRes; }
+
 // What F12 goes through.
 std::vector<Step> Steps() {
-  std::vector<Step> steps{{Kind::Software, Style::Flat, "original-flat"}, {Kind::New, Style::Flat, "high-res-flat"}};
+  std::vector<Step> steps{{Kind::Software, Style::Flat, "original-flat"}};
+  if (HighRes()) steps.push_back({Kind::New, Style::Flat, "high-res-flat"});
   if (driver::HasOpenGl()) {
     steps.push_back({Kind::OpenGL, Style::Flat, "original-smooth"});
-    steps.push_back({Kind::New, Style::Smooth, "high-res-smooth"});
+    if (HighRes()) steps.push_back({Kind::New, Style::Smooth, "high-res-smooth"});
   }
-  if (shim::config.allStyles)
+  if (HighRes() && shim::config.allStyles)
     for (Style style : {Style::Grey, Style::Wireframe, Style::Edges}) steps.push_back({Kind::New, style, nullptr});
   return steps;
 }
@@ -362,6 +374,8 @@ void Start() {
     kind = step.kind;
     style = step.style;
   }
+  if (!HighRes() && last.rfind("high-res", 0) == 0)
+    LOG("renderer: %s needs the window ([Display] Windowed=1), the mission stays as it was started", last.c_str());
   if (kind != g_kind) Select(kind, style);
 }
 
@@ -738,6 +752,28 @@ void FrameShown() {
 void ClearFrame() {
   Clear(g_frame);
   Clear(g_shown);
+}
+
+const void* SoftwareFrame(const void* bits, const BITMAPINFO* bi, bool noOpenGl) {
+  if (g_kind != Kind::New) return bits;
+  // Its polygons are only key colour in the frame: show what the game would have
+  // drawn there instead (close, if not exact over the cockpit; for one frame, or
+  // while the OpenGL output is away).
+  const BITMAPINFOHEADER& h = bi->bmiHeader;
+  if (bits && h.biBitCount == 8 && h.biCompression == BI_RGB && h.biWidth == window::kGameWidth &&
+      (h.biHeight == window::kGameHeight || h.biHeight == -window::kGameHeight)) {
+    static std::vector<uint8_t> frame(kPixels);
+    const auto* src = static_cast<const uint8_t*>(bits);
+    for (size_t i = 0; i < kPixels; ++i) frame[i] = src[i] == kKey ? g_under[i] : src[i];
+    bits = frame.data();
+  }
+  if (noOpenGl) {
+    g_noHighRes = true;
+    Select(g_style == Style::Smooth && driver::HasOpenGl() ? Kind::OpenGL : Kind::Software, Style::Flat);
+    LOG("renderer: no OpenGL output for the high-res pictures, back to %s", Name());
+    window::ShowNote("high-res needs OpenGL, back to the original (see shim_FSIM.log)");
+  }
+  return bits;
 }
 
 uint8_t KeyColour() { return kKey; }

@@ -49,6 +49,10 @@ void BeforeGeometry();
 // (texture, scaled into the window, SwapBuffers) and returns true.
 bool PresentDib(HDC dc, const void* bits, const BITMAPINFO* bi);
 
+// There is no OpenGL output for the 8-bit frames, and there will be none: no
+// framebuffer objects, or no context could be created for them.
+bool Broken();
+
 // The palette of the last 8-bit frame (BGRA), for the model exporter (models.h).
 const uint32_t* Palette();
 

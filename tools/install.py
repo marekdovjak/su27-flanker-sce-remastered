@@ -55,6 +55,15 @@ def make_writable(path):
     os.chmod(path, os.stat(path).st_mode | stat.S_IWRITE)
 
 
+def inside(path, folder):
+    """Is path the folder itself or anything in it? Never across drives."""
+    path, folder = (os.path.normcase(os.path.abspath(p)) for p in (path, folder))
+    try:
+        return os.path.commonpath([path, folder]) == folder
+    except ValueError:  # another drive (the CD is usually one)
+        return False
+
+
 def extract_hd(source, dest):
     archive = os.path.join(source, "su27", "hd", "data.z")
     d = open(archive, "rb").read()
@@ -63,10 +72,13 @@ def extract_hd(source, dest):
         if not dname and name.upper() in SKIP:
             print(f"  skip {name}")
             continue
+        # Names come from the archive: a damaged one must not write outside dest.
+        path = os.path.normpath(os.path.join(dest, dname.replace("\\", os.sep), name))
+        if not inside(os.path.dirname(path), dest):
+            raise ValueError(f"{dname}\\{name}: outside {dest}")
         data = is3extract.blast(d[off:off + psize])
         if len(data) != size:
             raise ValueError(f"{dname}\\{name}: size {len(data)} != {size}")
-        path = os.path.join(dest, dname.replace("\\", os.sep), name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as f:
             f.write(data)
@@ -92,8 +104,10 @@ def main():
     a = ap.parse_args()
 
     source, dest = os.path.abspath(a.source), os.path.abspath(a.dest)
-    if os.path.commonpath([source, dest]) == source:
+    if inside(dest, source):
         sys.exit("destination must not be inside the (read-only) source folder")
+    if inside(source, dest):
+        sys.exit("source must not be inside the destination folder (--force deletes that)")
     if os.path.exists(dest):
         if not a.force:
             sys.exit(f"{dest} exists; use --force to reinstall (saved missions there are lost)")
@@ -119,7 +133,7 @@ def main():
     for name in copied:
         shutil.copy2(os.path.join(ROOT, name), dest)
     if copied:
-        print(f"  {', '.join(copied)} -> {os.path.relpath(dest, ROOT)}")
+        print(f"  {', '.join(copied)} -> {dest}")
     print(f"start: {os.path.join(dest, 'Flanker.exe')}" if len(copied) == len(OURS)
           else "now build the launcher and the shim: build.cmd Release")
 

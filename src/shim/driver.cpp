@@ -187,7 +187,10 @@ void AlwaysConvex() {
     return;
   }
   DWORD old;
-  VirtualProtect(code, sizeof(kCompare), PAGE_EXECUTE_READWRITE, &old);
+  if (!VirtualProtect(code, sizeof(kCompare), PAGE_EXECUTE_READWRITE, &old)) {
+    LOG("drv: 0x43D1AF cannot be written (error %lu)", GetLastError());
+    return;
+  }
   code[sizeof(kCompare) - 1] = 0x7F;  // a mode that does not exist
   VirtualProtect(code, sizeof(kCompare), old, &old);
   FlushInstructionCache(GetCurrentProcess(), code, sizeof(kCompare));
@@ -250,14 +253,18 @@ void Init() {
   }
   // trampoline: the 6 prologue bytes, then jmp back to 0x43AF1F
   auto* tramp = static_cast<BYTE*>(VirtualAlloc(nullptr, 16, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+  DWORD old;
+  if (!tramp || !VirtualProtect(code, kPrologue, PAGE_EXECUTE_READWRITE, &old)) {
+    LOG("drv: FUN_0043af19 cannot be hooked (error %lu), the game's drivers stay as they are", GetLastError());
+    if (tramp) VirtualFree(tramp, 0, MEM_RELEASE);
+    return;
+  }
   memcpy(tramp, code, kPrologue);
   tramp[kPrologue] = 0xE9;
   *reinterpret_cast<DWORD*>(tramp + kPrologue + 1) =
       DWORD(kSetDriver + kPrologue) - DWORD(reinterpret_cast<DWORD>(tramp) + kPrologue + 5);
   g_setDriverTrampoline = reinterpret_cast<SetDriverFn>(tramp);
 
-  DWORD old;
-  VirtualProtect(code, kPrologue, PAGE_EXECUTE_READWRITE, &old);
   code[0] = 0xE9;
   *reinterpret_cast<DWORD*>(code + 1) = reinterpret_cast<DWORD>(&My_SetDriver) - (kSetDriver + 5);
   code[5] = 0x90;

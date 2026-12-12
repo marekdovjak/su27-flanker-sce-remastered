@@ -286,6 +286,7 @@ int WINAPI My_StretchDIBits(HDC dc, int dx, int dy, int dw, int dh, int sx, int 
     return sh;
   }
   if (fullFrame) {
+    bits = renderer::SoftwareFrame(bits, bi, !window::Active() || glpresent::Broken());
     renderer::ClearFrame();  // not shown through OpenGL: drop the recorded polygons
     capture::SaveDib(bits, bi);
   }

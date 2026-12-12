@@ -225,15 +225,21 @@ int WideExtra() {
   RECT rc{};
   if (!shim::config.widescreen || !g_child || !GetClientRect(g_child, &rc) || rc.bottom <= 0) return 0;
   int wide = rc.right * kGameHeight / rc.bottom;
-  if (shim::config.scaling == Scaling::Integer)
-    wide = rc.right / std::max<int>(1, std::min(rc.right / kGameWidth, rc.bottom / kGameHeight));
+  if (shim::config.scaling == Scaling::Integer) {
+    const int k = std::min(rc.right / kGameWidth, rc.bottom / kGameHeight);
+    if (k >= 1) wide = rc.right / k;  // less than 1x: as fit, see ViewRect
+  }
   return std::clamp((wide - kGameWidth) / 2, 0, kMost);
 }
 
 RECT ViewRect(int cw, int ch, int gameWidth) {
   if (cw <= 0 || ch <= 0) return RECT{0, 0, gameWidth, kGameHeight};
   int w = cw, h = ch;
-  switch (shim::config.scaling) {
+  Scaling scaling = shim::config.scaling;
+  // Not even 1x fits (the window can be as small as 320x240): the whole picture
+  // smaller, not its middle at 1x.
+  if (scaling == Scaling::Integer && (cw < gameWidth || ch < kGameHeight)) scaling = Scaling::Fit;
+  switch (scaling) {
     case Scaling::Stretch:
       break;
     case Scaling::Fit:
@@ -243,7 +249,7 @@ RECT ViewRect(int cw, int ch, int gameWidth) {
       if (gameWidth > kGameWidth && cw - w <= 2 * ch / kGameHeight + 2) w = cw;
       break;
     case Scaling::Integer: {
-      const int k = std::max(1, std::min(cw / gameWidth, ch / kGameHeight));
+      const int k = std::min(cw / gameWidth, ch / kGameHeight);
       w = gameWidth * k;
       h = kGameHeight * k;
       break;

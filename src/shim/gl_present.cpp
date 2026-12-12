@@ -129,13 +129,21 @@ bool Base(T& fn, HMODULE m, const char* name) {
   return fn != nullptr;
 }
 
+// wglGetProcAddress: some drivers return 1, 2, 3 or -1 instead of NULL for a
+// function they do not have (Khronos OpenGL wiki, "Load OpenGL Functions").
+template <typename T>
+T Proc(const char* name) {
+  const auto p = reinterpret_cast<intptr_t>(g.getProcAddress(name));
+  return p == 0 || p == 1 || p == 2 || p == 3 || p == -1 ? nullptr : reinterpret_cast<T>(p);
+}
+
 template <typename T>
 bool Ext(T& fn, const char* name) {
-  fn = reinterpret_cast<T>(g.getProcAddress(name));
+  fn = Proc<T>(name);
   if (!fn) {
     char ext[64];
     wsprintfA(ext, "%sEXT", name);
-    fn = reinterpret_cast<T>(g.getProcAddress(ext));
+    fn = Proc<T>(ext);
   }
   return fn != nullptr;
 }
@@ -215,9 +223,11 @@ struct NewTarget {
   int smoothW = 0;
   int w = 0, h = 0, samples = 0;
 } g_new;
+SIZE g_newFailed{};                // the size its buffers could not be made at: not every frame again
 std::vector<uint32_t> g_smoothedFrom;  // the g_dibPixels smoothTex was made from
 GLuint g_smoothPixels = 0;         // its program for the cockpit (smooth_pixels.h), 0: none
 bool g_ownContext = false;         // the shim created the context (software game)
+bool g_noContext = false;          // ... or could not
 ULONGLONG g_lastGameSwap = 0;      // GetTickCount64 of the game's last SwapBuffers
 std::vector<uint32_t> g_dibPixels;  // BGRA, g_dibW x 480
 std::vector<uint32_t> g_underPixels;  // likewise
@@ -392,6 +402,7 @@ void Create(HGLRC rc) {
   g_failed = false;
   g_sceneFbo = g_sceneColor = g_msFbo = g_msColor = g_overlayFbo = g_overlayTex = g_dibTex = g_underTex = 0;
   g_new = NewTarget{};
+  g_newFailed = SIZE{};
   g_sceneW = kW;
   g_sceneH = kH;
   if (!LoadFunctions()) {
@@ -406,7 +417,7 @@ void Create(HGLRC rc) {
   LOG("gl: %s / %s / OpenGL %s", str(GL_VENDOR), str(GL_RENDERER), str(GL_VERSION));
   if (shim::config.frameRate > 0) {  // every picture as long on the screen as the others
     using SwapInterval = BOOL(WINAPI*)(int);
-    const auto swapInterval = reinterpret_cast<SwapInterval>(g.getProcAddress("wglSwapIntervalEXT"));
+    const auto swapInterval = Proc<SwapInterval>("wglSwapIntervalEXT");
     LOG("gl: pictures in step with the monitor: %s", swapInterval && swapInterval(1) ? "yes" : "no");
   }
 
@@ -650,6 +661,7 @@ void UpdateSmoothed(bool topDown) {
 
 bool EnsureNew(int w, int h) {
   if (g_new.fbo && g_new.w == w && g_new.h == h) return true;
+  if (g_newFailed.cx == w && g_newFailed.cy == h) return false;
   DeleteNew();
   g_new.w = w;
   g_new.h = h;
@@ -663,7 +675,14 @@ bool EnsureNew(int w, int h) {
   g.bindRenderbuffer(kRenderbuffer, g_new.depth);
   g.renderbufferStorage(kRenderbuffer, kDepthComponent24, w, h);
   g.framebufferRenderbuffer(kFramebuffer, kDepthAttachment, kRenderbuffer, g_new.depth);
-  if (!Complete("new renderer")) return false;
+  if (!Complete("new renderer")) {
+    // Forget it, or the next frame of this size would draw into it.
+    DeleteNew();
+    g.bindFramebuffer(kFramebuffer, 0);
+    g_newFailed = SIZE{w, h};
+    return false;
+  }
+  g_newFailed = SIZE{};
   if (shim::config.antialiasing > 1 && g.renderbufferStorageMultisample) {
     GLint max = 0;
     g.getIntegerv(kMaxSamples, &max);
@@ -1144,6 +1163,7 @@ bool CreateOwnContext(HDC gameDc) {
   }
   if (!rc) {
     LOG("gl: could not create an OpenGL context for the new renderer");
+    g_noContext = true;
     return false;
   }
   g_ownContext = true;
@@ -1250,6 +1270,8 @@ void BeforeGeometry() {
 
 const uint32_t* Palette() { return g_palette; }
 
+bool Broken() { return g_failed || g_noContext; }
+
 bool PresentDib(HDC dc, const void* bits, const BITMAPINFO* bi) {
   static bool ownTried = false;
   if (!g_rc && !ownTried && renderer::WantsGlPresentation()) {
@@ -1265,8 +1287,10 @@ bool PresentDib(HDC dc, const void* bits, const BITMAPINFO* bi) {
   if (!g_hwnd) g_hwnd = hwnd;
   // While the game presents OpenGL frames itself (outside views) it still puts
   // its stale software frame into the window now and then; on the original
-  // drivers that never showed. Drop it.
-  if (GetTickCount64() - g_lastGameSwap < 250) {
+  // drivers that never showed. Drop it. The high-res renderers have the game
+  // draw everything in software (it swaps no more), so their first frames
+  // after a switch from an OpenGL view are new ones.
+  if (renderer::Current() != renderer::Kind::New && GetTickCount64() - g_lastGameSwap < 250) {
     renderer::ClearFrame();
     return true;
   }
@@ -1373,7 +1397,12 @@ bool PresentDib(HDC dc, const void* bits, const BITMAPINFO* bi) {
     g.bindFramebuffer(kFramebuffer, 0);
     g.clearColor(0, 0, 0, 1);
     g.clear(GL_COLOR_BUFFER_BIT);
-    DrawTexture(g_dibTex, Blend::None, h.biHeight < 0, v, rc.bottom, g_dibW);
+    if (newRenderer) {  // no buffer for its polygons: the picture as the game would have drawn it
+      UploadUnder(src, lut);
+      DrawTexture(g_underTex, Blend::None, h.biHeight < 0, v, rc.bottom, g_dibW);
+    } else {
+      DrawTexture(g_dibTex, Blend::None, h.biHeight < 0, v, rc.bottom, g_dibW);
+    }
     Capture(v, rc.bottom);
   }
   renderer::FrameShown();

@@ -39,6 +39,16 @@ std::string ModuleDir(HMODULE m) {
   return s.substr(0, s.find_last_of("\\/") + 1);
 }
 
+// Is this the simulator the shim is made for (Su-27 Flanker SCE 1.5, FSIM.LBB
+// with SHA-256 bb4725ce...)? Its code and data are changed at fixed addresses,
+// which mean something else in another version (the CD has 1.1 and 1.2 too).
+bool KnownSimulator() {
+  const auto* base = reinterpret_cast<const BYTE*>(GetModuleHandleA(nullptr));
+  const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(
+      base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
+  return nt->FileHeader.TimeDateStamp == 0x33969070 && nt->OptionalHeader.SizeOfImage == 0x12A000;
+}
+
 void Start(HMODULE self) {
   char exe[MAX_PATH];
   GetModuleFileNameA(nullptr, exe, MAX_PATH);
@@ -76,11 +86,17 @@ void Start(HMODULE self) {
   if (shim::program == shim::Program::Editor) cdrom::Init();
   if (shim::program == shim::Program::Simulator) window::Init();
 
-  driver::Init();
-  renderer::Init();
-  frame_rate::Init();
+  // Another simulator: its code and data are left alone. The fixes that only use
+  // Windows and OpenGL calls (window, sound, screenshots) stay.
+  const bool known = shim::program != shim::Program::Simulator || KnownSimulator();
+  if (!known) LOG("unexpected FSIM.LBB, not the one of Su-27 Flanker SCE 1.5: its code and data are left as they are");
+  if (known) {
+    driver::Init();
+    renderer::Init();
+    frame_rate::Init();
+  }
   if (shim::program == shim::Program::Simulator) capture::Init();
-  if (shim::program == shim::Program::Simulator) models::Init();
+  if (known && shim::program == shim::Program::Simulator) models::Init();
   hooks::Install(GetModuleHandleA(nullptr));
 }
 

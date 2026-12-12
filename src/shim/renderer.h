@@ -46,6 +46,13 @@ const char* Name();
 // The shim shows the 8-bit frames through OpenGL (own context if needed).
 bool WantsGlPresentation();
 
+// A frame that goes into the window without OpenGL. A high-res renderer left
+// only its key colour where its polygons are: returns the frame with what the
+// game would have drawn there instead. noOpenGl: there will be no OpenGL output
+// either (no context, no framebuffer objects), so it goes back to the original,
+// and F12 no longer offers the high-res renderers.
+const void* SoftwareFrame(const void* bits, const BITMAPINFO* bi, bool noOpenGl);
+
 // Polygons and lines recorded for the current frame, in 640x480 screen pixels.
 struct Poly {
   uint32_t first;  // index of the first point in Frame::points (x, y pairs)

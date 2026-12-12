@@ -127,11 +127,11 @@ that is missing (a file of an older version) is added with its default value at 
 | Section | Key | Default | Meaning |
 |---|---|---|---|
 | CD | `Emulate` | 1 | pretend there is the CD |
-| Display | `Windowed` | 1 | 0 = the original full screen |
+| Display | `Windowed` | 1 | 0 = the original full screen, with only the original renderers (5.12) |
 | | `DpiAware` | 1 | Windows does not blur the picture on a scaled desktop |
 | | `Renderer` | high-res-smooth | how a mission starts: `original-flat`, `high-res-flat`, `original-smooth`, `high-res-smooth`; F12 writes its choice here; empty = as the editor's Smooth Shading says |
 | | `Widescreen` | 1 | the high-res modes fill a wide window, see 5.15; 0 = always 4:3 |
-| | `Scaling` | fit | `fit` with black bars (4:3, in widescreen hardly any), `stretch` the whole window, `integer` whole multiples only |
+| | `Scaling` | fit | `fit` with black bars (4:3, in widescreen hardly any), `stretch` the whole window, `integer` whole multiples only (a window smaller than 1x: as `fit`) |
 | | `Filter` | nearest | enlarging 640x480: `nearest` sharp pixels, `linear` blurred |
 | | `FixMirroredText` | 1 | see 5.8 |
 | | `OpenGL` | 640x480 | original Smooth Shading: `640x480`, or `native` = the window's resolution (5.7) |
@@ -139,7 +139,7 @@ that is missing (a file of an older version) is added with its default value at 
 | | `SmoothShading` | 1 | 0 = F12 has only the flat modes in a mission started without Smooth Shading |
 | | `Font` | Consolas | letters in the high-res modes; empty = the game's own |
 | | `SmoothCockpit` | 1 | smooth edges of the cockpit's picture in the high-res modes, see 5.11 |
-| | `FrameRate` | 60 | pictures per second; 0 = the original 32 |
+| | `FrameRate` | 60 | pictures per second, 32 to 250 (less counts as 32); 0 = the original 32 |
 | Capture | `Folder` | | where screenshots go; empty = `Pictures\Flanker` |
 | Window | all | | last position of the window, saved by the shim when the simulator closes |
 | Debug | `AllStyles` | 0 | F12 also has grey, wireframe and flat with edges |
@@ -159,7 +159,9 @@ That is the number of pictures per second.
 The CD has InstallShield 3, whose first part is a 16-bit program. The whole game is in
 one archive, `su27\hd\data.z`. `is3extract.py` reads it (the format is described at its top;
 the files inside are compressed with PKWARE "implode"), `install.py` adds the videos and
-the help file from the CD.
+the help file from the CD. The CD can be on any drive. `install.py` refuses a destination inside
+the source and a source inside the destination (`--force` would delete it), and names in the
+archive that would lead outside `game\`.
 
 Left out on purpose: `OPENGL32.DLL` and `GLU32.DLL` (Microsoft's software OpenGL from 1996; the
 graphics card's own is used instead), `MFC42.DLL` and `MSVCRT.DLL` (Windows 11 has them),
@@ -306,6 +308,12 @@ The choice is written to `flanker.ini` at once (`[Display] Renderer`) and the ne
 starts with it. It counts more than the editor's option Smooth Shading. Without a choice a mission
 starts in high-res: smooth; an empty value leaves it to the editor's option.
 
+The high-res renderers show their pictures through OpenGL in the shim's window. In the original
+full screen (`Windowed=0`) F12 has only the originals, and a mission that should start in high-res
+starts as the editor's option says. If a window has no OpenGL output (no context, no framebuffer
+objects), the shim goes back to the original at the first picture, says so in the title and
+leaves the high-res renderers out of F12.
+
 ### 5.13 60 pictures per second
 
 It was not slow, it was waiting: a table in the game says 31 ms for each picture, i.e. 32 per
@@ -395,7 +403,7 @@ and attachment points kept, hardly changed the look: put aside. Details in
 | File | What it is |
 |---|---|
 | `SU27.EXE` | editor and main menu (MFC 4.2, ordinary Windows graphics) |
-| `FSIM.LBB` | the simulator, 565 kB, an ordinary 32-bit EXE |
+| `FSIM.LBB` | the simulator, 565 kB, an ordinary 32-bit EXE; SCE 1.5 has the time stamp `0x33969070` and the image size `0x12A000` in its header, the shim changes the code and data of no other (`shim.cpp`) |
 | `FSIM.EXE` | simulator of version 1.0 (1995), not used |
 | `MAP.LBB`, `MAP0.LBB` | the map (Crimea) |
 | `SHPLIB.LBB` | 3D models |
@@ -550,6 +558,7 @@ Helpers in `tools\test\` (the help is at the top of each):
 | Script | What it does |
 |---|---|
 | `run.ps1` | build, `wintest.ps1`, then the lines of the log that match; pictures in `out\test\<name>` |
+| `test_install.py` | tests of `install.py`, no CD needed: `python -I tools\test\test_install.py` |
 | `grid.ps1`, `four.ps1` | pictures side by side, labelled; `four.ps1` cuts them to the game's 4:3 picture |
 | `perf.ps1` | GPU, CPU and memory of the simulator during a recorded flight |
 | `sound.ps1` (+ `AudioMeter.cs`) | is there sound: the peak level of the simulator's audio |

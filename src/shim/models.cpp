@@ -77,16 +77,21 @@ bool LoadBmp(const std::string& path, Image& image) {
   const uint32_t bits = u32(10), header = u32(14);
   const int w = int(u32(18)), hRaw = int(u32(22)), bpp = d[28] | d[29] << 8;
   if (u32(30) != 0 || w <= 0 || hRaw == 0 || (bpp != 24 && bpp != 32 && bpp != 8)) return false;
+  // Sizes from the file: keep the sums below from overflowing (the shim is 32-bit).
+  if (w > 16384 || hRaw < -16384 || hRaw > 16384 || header > d.size()) return false;
   const int h = std::abs(hRaw);
   const size_t stride = (size_t(w) * bpp / 8 + 3) & ~size_t(3);
-  if (bits + stride * h > d.size()) return false;
+  if (bits > d.size() || stride * h > d.size() - bits) return false;
   image.w = w;
   image.h = h;
   image.rgba.resize(size_t(w) * h);
   for (int y = 0; y < h; ++y) {  // y: from the bottom, as OpenGL's t
     const uint8_t* row = &d[bits + stride * size_t(hRaw > 0 ? y : h - 1 - y)];
     for (int x = 0; x < w; ++x) {
-      const uint8_t* q = bpp == 8 ? &d[14 + header + size_t(row[x]) * 4] : row + size_t(x) * (bpp / 8);
+      // 8 bit: the palette follows the header; a colour beyond the file's end is a damaged file.
+      const size_t colour = 14 + size_t(header) + size_t(row[x]) * 4;
+      if (bpp == 8 && colour + 3 > d.size()) return false;
+      const uint8_t* q = bpp == 8 ? &d[colour] : row + size_t(x) * (bpp / 8);
       image.rgba[size_t(y) * w + x] = uint32_t(q[2]) | uint32_t(q[1]) << 8 | uint32_t(q[0]) << 16 | 0xFF000000u;
     }
   }
@@ -652,7 +657,10 @@ void Init() {
   jump(tramp + sizeof(kExpected), kDrawModel + sizeof(kExpected));
   g_draw = reinterpret_cast<DrawFn>(tramp);
   DWORD old;
-  VirtualProtect(code, sizeof(kExpected), PAGE_EXECUTE_READWRITE, &old);
+  if (!VirtualProtect(code, sizeof(kExpected), PAGE_EXECUTE_READWRITE, &old)) {
+    LOG("models: %#lx cannot be written", kDrawModel);
+    return;
+  }
   jump(code, reinterpret_cast<DWORD>(&My_DrawModel));
   VirtualProtect(code, sizeof(kExpected), old, &old);
   FlushInstructionCache(GetCurrentProcess(), code, sizeof(kExpected));
