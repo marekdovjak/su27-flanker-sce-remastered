@@ -476,13 +476,20 @@ that sends messages no one reads) is not made.
   value, at most 1; the control is its square, times `0x1000`, minus the keyboard trim: roll
   `0x462A36` from X, pitch `0x462A34` from Y, rudder `0x462A38` from R. The throttle
   (`0x462A3A`, 0..`0x1000`) goes through a table: `joywin.ini` had raw 4 -> full, 255 -> none.
-- buttons: only the lowest 4, through the table.
+- buttons: only the first 4 of the joystick, through the table of `joywin.ini` (the editor's
+  default: each button one bit). Button 1 does what Space does (`0x462A32` bit 1, set by the key
+  handler `FUN_00419e90` for scan code `0x39`), button 2 the bit of the keys 0, Backspace and
+  Caps Lock (`0x0B`, `0x0E`, `0x3A`), buttons 3 and 4 are passed on as the keys C and B
+  (`FUN_00453310` with `0x2E` and `0x30`, from `0x406AD6`). The others are not read.
 
-**In flight it misbehaves (not solved yet).** The `joywin.ini` saved by the editor had X and Y 4096
-to 12288 and R 64 to 192: exactly the starting values of the calibration around a centre of 8192
-and 128, so the stick never went to its ends while the dialog was open. With that, half the
-travel of the stick gives a full deflection (and a quarter a quarter, the curve is a square).
-Whether that is the whole misbehaviour is not known yet. With the stick still, the controls were 0 (roll, pitch, rudder) and the throttle
+**It misbehaved in flight: an unfinished calibration.** The `joywin.ini` saved by the editor had X
+and Y 4096 to 12288 and R 64 to 192: exactly the starting values of the calibration around a
+centre of 8192 and 128, so the stick never went to its ends while the dialog was open. With
+that, half the travel of the stick gives a full deflection (and a quarter a quarter, the curve
+is a square). Calibrated again with the stick, the twist and the slider moved to both ends, it
+flies right (Marek, 2026-12-12): X 400..16383, Y 519..16375, R 20..255, the controls reach
+±`0x1000` only at the ends and the throttle follows the whole slider. The ends do not reach 0
+because readings of 0 do not count. The buttons were not tried yet. With the stick still, the controls were 0 (roll, pitch, rudder) and the throttle
 followed the slider. The shim logs it now: `joyGetPosEx` with the raw values while they change
 (at most 5 times a second, 400 lines), and in the simulator also the `joywin.ini` values and the
 controls the flight model got from the reading before (`before: roll ... throttle ...`).
@@ -690,7 +697,7 @@ keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
 - a fight flown by a human, a flight longer than a few minutes
 - the whole way through the editor: start a mission, fly, come back, start another
 - the mouse in the simulator: its position is not converted to 640x480 (it does not seem to be used)
-- the joystick in flight (5.19), several players over the network
+- the joystick's buttons (5.19), several players over the network
 - minimizing, Alt+Tab
 - videos and help (they need formats Windows 11 does not have)
 - "Use Microsoft DirectX" in the editor's options
