@@ -225,9 +225,15 @@ struct Camera {
   BYTE unknown1[10];
   short scaleX, scaleY, scaleZ;  // of the world, 0x4000 = 1: what is seen is within x = +-z, y = +-z then
   short halfWidth, halfHeight;   // pixels from the middle of the picture to where x = z, y = z
+  BYTE unknown2[0xC1];
+  // The view's half width and half height at the distance viewZ: 10000, 7500 and
+  // 17320 (60 degrees across). The sky and the ground (FUN_0042d9a0) reckon with
+  // these where the corners of the picture are, not with scaleX.
+  short viewX, viewY, viewZ;
 };
 #pragma pack(pop)
-static_assert(offsetof(Camera, scaleX) == 0x1A && offsetof(Camera, halfWidth) == 0x20);
+static_assert(offsetof(Camera, scaleX) == 0x1A && offsetof(Camera, halfWidth) == 0x20 &&
+              offsetof(Camera, viewX) == 0xE5);
 
 using SceneFn = void(__fastcall*)(Camera*);
 SceneFn g_scene = nullptr;
@@ -325,6 +331,7 @@ void __fastcall My_Scene(Camera* camera) {
   const Camera saved = *camera;
   constexpr int kHalf = window::kGameWidth / 2;
   camera->scaleX = short(saved.scaleX * kHalf / (kHalf + extra));
+  camera->viewX = short(saved.viewX * (kHalf + extra) / kHalf);  // else the horizon is wrong in a bank
   camera->halfWidth = short(saved.halfWidth * (kHalf + extra) / kHalf * sub);
   camera->halfHeight = short(saved.halfHeight * sub);
   camera->width = short((saved.width + 2 * extra) * sub);  // the sky and the ground
@@ -335,6 +342,7 @@ void __fastcall My_Scene(Camera* camera) {
   g_sub = 1;
   g_wide = 0;
   camera->scaleX = saved.scaleX;
+  camera->viewX = saved.viewX;
   camera->halfWidth = saved.halfWidth;
   camera->halfHeight = saved.halfHeight;
   camera->width = saved.width;

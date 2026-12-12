@@ -7,7 +7,8 @@
 # -Keys posts each key (WM_KEYDOWN/WM_KEYUP to the game's window, so nothing
 # else on the desktop receives it) and saves a PNG after each one. Shift+F12 and
 # the like work too (also Ctrl+): the modifier is held down only in the game's own
-# keyboard state.
+# keyboard state. Left@1.5 holds the key down for 1.5 s (in the cockpit the arrow
+# keys turn the pilot's head, not the aircraft).
 # In between, 5s waits for 5 seconds, 1600x900 resizes the window (client size) and
 # Alt+Enter goes to full screen and back (a PNG then shows the picture from before:
 # the graphics driver shows full screen past the desktop, DXGI desktop duplication
@@ -119,6 +120,8 @@ try {
             Save-Window $h ("key{0}_{1}" -f $n, $k)
             continue
         }
+        $hold = 0.15
+        if ($k -match '^(.+)@([\d.]+)$') { $k = $Matches[1]; $hold = [double]$Matches[2] }
         $shift = $k -like "Shift+*" -or $k -like "Ctrl+*"
         $mod = if ($k -like "Ctrl+*") { @(0x11, 0xA2) } else { @(0x10, 0xA0) }
         $vk = [uint32][System.Windows.Forms.Keys]($k -replace "^(Shift|Ctrl)\+", "")
@@ -127,7 +130,7 @@ try {
         if ($target -eq [IntPtr]::Zero) { $target = $h }
         if ($shift -and -not [FW]::Shift($target, $true, $mod[0], $mod[1])) { "  $k : the modifier could not be set" }
         [FW]::PostMessage($target, 0x100, [IntPtr]$vk, [IntPtr](1 -bor ($scan -shl 16))) | Out-Null
-        Start-Sleep -Milliseconds 150
+        Start-Sleep -Milliseconds ([int]($hold * 1000))
         [FW]::PostMessage($target, 0x101, [IntPtr]$vk, [IntPtr]((1 -bor ($scan -shl 16)) -bor 0xC0000000)) | Out-Null
         if ($shift) { [FW]::Shift($target, $false, $mod[0], $mod[1]) | Out-Null }
         Start-Sleep -Milliseconds ([int]($KeyWait * 1000))

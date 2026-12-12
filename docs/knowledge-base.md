@@ -349,6 +349,13 @@ of the game are added on each side, at most 320 (8:3). All in `renderer.cpp`:
   scale (+0x1A) is made smaller and its half width in pixels (+0x20) larger by the same factor, so
   every point stays where it was; its width (+8) is what the sky and the ground are made from.
   The game's own drawing still ends at its clipping rectangle, only our polygons go on.
+- **The sky and the ground** (`FUN_0042d9a0`) do not use the scale. They put the bands of the
+  sky and the ground under them at the corners of the picture (width +8, height +0xA) and reckon
+  how high the horizon is there from the view's half width and half height at a distance:
+  10000 and 7500 at 17320 (+0xE5, +0xE7, +0xE9, 60 degrees across). The half width is made larger
+  by the same factor as well; without that the horizon of the sky was stretched sideways and in
+  a bank lay at another angle than the terrain's: hills stood in the sky and the sky showed
+  between them (found 2026-12-12, `Camera::viewX`).
 - **The cockpit** (`My_Cockpit`). It is five pictures side by side: in front 640x775, left and
   right of it 320 each, and two more below at the far ends. The game shows a window of 640
   pixels of that, and moves it when the pilot looks around. While its cockpit function (`0x425534`)
