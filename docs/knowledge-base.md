@@ -504,7 +504,9 @@ a US keyboard (the game's manual), whatever the layout; on a Slovak one `MapVirt
 have swapped Y and Z. A diagonal of the hat holds two keys. The hat's keys repeat while held with
 the keyboard's delay and speed (Windows' settings), so the keypad's view keys keep turning the
 view (one step per key, measured with posted keys). Buttons do not repeat: a button held a moment
-too long would switch the gear twice. `Ctrl+` before a key holds Ctrl with it (the game reads Ctrl from its messages, Shift
+too long would switch the gear twice. Tried with a Thrustmaster-like joystick (14-bit X and Y,
+twist, slider, 16 buttons, hat; Marek, 2026-12-12): the hat turns the view, and stick, rudder
+and throttle work together with it. `Ctrl+` before a key holds Ctrl with it (the game reads Ctrl from its messages, Shift
 from `GetKeyState`, so Shift is not offered).
 
 **It misbehaved in flight: an unfinished calibration.** The `joywin.ini` saved by the editor had X
@@ -727,7 +729,7 @@ keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
 - a fight flown by a human, a flight longer than a few minutes
 - the whole way through the editor: start a mission, fly, come back, start another
 - the mouse in the simulator: its position is not converted to 640x480 (it does not seem to be used)
-- the joystick's hat and the keys of `[Joystick]` with a real joystick (5.19), several players over the network
+- the keys of `[Joystick]` for buttons 5 to 16 (5.19), several players over the network
 - minimizing, Alt+Tab
 - videos and help (they need formats Windows 11 does not have)
 - "Use Microsoft DirectX" in the editor's options
