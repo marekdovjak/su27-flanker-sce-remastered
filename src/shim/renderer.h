@@ -39,6 +39,12 @@ void Init();
 // by its new version: software, new flat, OpenGL, new smooth. The next mission
 // starts with it. Returns false if switching is not possible yet.
 bool Cycle(bool back);
+// Ctrl+F12: the finer scene of [Display] SubPixel off and on again, to compare.
+// Returns how many times finer it is now, 0 if there is nothing to switch.
+int ToggleSubPixel();
+// How many times finer than the game's pixels the scene being drawn is
+// projected; 1 outside of it.
+int SubPixel();
 Kind Current();
 Style CurrentStyle();
 const char* Name();

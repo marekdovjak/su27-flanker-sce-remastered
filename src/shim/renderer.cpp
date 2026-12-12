@@ -26,6 +26,26 @@ void* g_softPolygon = nullptr;
 void* g_softLine = nullptr;    // likewise
 void* g_softSymbol = nullptr;  // likewise
 void* g_softText = nullptr;    // likewise
+void* g_softPoint = nullptr;   // likewise
+
+__declspec(naked) static void __cdecl SoftPoint(int, int, int) {
+  __asm {
+    push ebx
+    push esi
+    push edi
+    push ebp
+    push dword ptr [esp + 28]   ; colour
+    push dword ptr [esp + 28]   ; y
+    push dword ptr [esp + 28]   ; x
+    call dword ptr [g_softPoint]
+    add esp, 12
+    pop ebp
+    pop edi
+    pop esi
+    pop ebx
+    ret
+  }
+}
 
 __declspec(naked) static void __cdecl SoftPolygon(int, short*) {
   __asm {
@@ -146,6 +166,7 @@ constexpr DWORD kSoftText = 0x45BED6;     // FUN_0045bed6, what driver::SoftText
 constexpr DWORD kSoftImage = 0x45BB6B;    // FUN_0045bb6b, what driver::SoftImage() holds
 constexpr DWORD kRectangle = 0x45B8A8;    // in FUN_0045b85b(x1, y1, x2, y2), behind its polygon call
 constexpr DWORD kGetPixel = 0x45BE96;     // FUN_0045be96, what driver::GetPixelPtr() holds
+constexpr DWORD kSoftPoint = 0x45BE85;    // FUN_0045be85(x, y, colour), what 0x47E310 holds (the driver's "span")
 constexpr DWORD kScene = 0x4504D7;        // FUN_004504d7(camera), draws the 3D scene
 constexpr DWORD kCockpit = 0x425534;      // FUN_00425534(view), draws the scene and the cockpit
 constexpr DWORD kCockpitPtr = 0x45EB1C;   // where the view's table of functions holds it
@@ -211,6 +232,18 @@ static_assert(offsetof(Camera, scaleX) == 0x1A && offsetof(Camera, halfWidth) ==
 using SceneFn = void(__fastcall*)(Camera*);
 SceneFn g_scene = nullptr;
 int g_wide = 0;  // the scene is being drawn wider by this on each side
+// [Display] SubPixel: the scene being drawn is projected this many times finer
+// than the game's pixels (a larger picture for the same view, see My_Scene).
+// What it draws is recorded that precisely; the game's own functions (its
+// rasterizer for the key colour, the layer under, GetPixel) get its pixels.
+int g_sub = 1;
+bool g_subOn = true;  // Ctrl+F12
+
+// A coordinate of the scene in the game's pixels (rounded).
+int Coarse(int v) {
+  if (g_sub == 1) return v;
+  return v >= 0 ? (v + g_sub / 2) / g_sub : -((-v + g_sub / 2) / g_sub);
+}
 
 // The cockpit is several pictures side by side, the view centre is where the
 // pilot looks. With a wider frame to draw into the game shows more of them.
@@ -274,11 +307,17 @@ void __fastcall My_Cockpit(void* view) {
 // The game sees as far to the left and right as its 640 pixels reach. A smaller
 // scale and more pixels, and everything stays where it was, but the game goes on
 // beyond them. Its own drawing still ends at the clipping rectangle.
+// SubPixel: a picture this many times larger, the same view. The game then
+// projects the scene onto its finer pixels by itself (all of its culling, level
+// of detail and clipping come out the same, verified polygon by polygon), and
+// the functions it draws with divide them again (Coarse, Record).
 void __fastcall My_Scene(Camera* camera) {
   const bool whole = camera->width == window::kGameWidth && camera->left == 0;
-  const int extra = g_kind == Kind::New && g_started && whole ? window::WideExtra() : 0;
+  const bool high = g_kind == Kind::New && g_started && whole;
+  const int extra = high ? window::WideExtra() : 0;
+  const int sub = high && g_subOn ? shim::config.subPixel : 1;
   const bool cockpit = g_inCockpit && reinterpret_cast<DWORD>(camera) == kMainCamera;
-  if (extra == 0) {
+  if (extra == 0 && sub == 1) {
     g_scene(camera);
     if (cockpit) BeginCockpit(0);
     return;
@@ -286,14 +325,20 @@ void __fastcall My_Scene(Camera* camera) {
   const Camera saved = *camera;
   constexpr int kHalf = window::kGameWidth / 2;
   camera->scaleX = short(saved.scaleX * kHalf / (kHalf + extra));
-  camera->halfWidth = short(saved.halfWidth * (kHalf + extra) / kHalf);
-  camera->width = short(saved.width + 2 * extra);  // the sky and the ground
+  camera->halfWidth = short(saved.halfWidth * (kHalf + extra) / kHalf * sub);
+  camera->halfHeight = short(saved.halfHeight * sub);
+  camera->width = short((saved.width + 2 * extra) * sub);  // the sky and the ground
+  camera->height = short(saved.height * sub);
   g_wide = g_frame.extra = extra;
+  g_sub = sub;
   g_scene(camera);
+  g_sub = 1;
   g_wide = 0;
   camera->scaleX = saved.scaleX;
   camera->halfWidth = saved.halfWidth;
+  camera->halfHeight = saved.halfHeight;
   camera->width = saved.width;
+  camera->height = saved.height;
   if (cockpit) BeginCockpit(extra);
 }
 
@@ -449,7 +494,8 @@ void ClipInto(short* clip) {
   }
 }
 
-// Adds p, its colours and points to the frame being recorded.
+// Adds p, its colours and points to the frame being recorded. xy: in the
+// scene's finer pixels while it is drawn (g_sub).
 void Record(Poly& p, int n, const short* xy) {
   p.first = uint32_t(g_frame.points.size() / 2);
   p.count = uint32_t(n);
@@ -463,10 +509,10 @@ void Record(Poly& p, int n, const short* xy) {
   if (g_style == Style::Smooth && p.clip[3] == 461) p.clip[3] = 479;
   // It also ends where the cockpit begins, but not left and right of that.
   if (g_wide && g_inCockpit) p.clip[3] = window::kGameHeight - 1;
-  const float cx = float(driver::ViewX() - g_shift), cy = driver::ViewY();
+  const float cx = float(driver::ViewX() - g_shift), cy = driver::ViewY(), unit = 1.0f / float(g_sub);
   for (int i = 0; i < n; ++i) {
-    g_frame.points.push_back(xy[i * 2] + cx);
-    g_frame.points.push_back(xy[i * 2 + 1] + cy);
+    g_frame.points.push_back(xy[i * 2] * unit + cx);
+    g_frame.points.push_back(xy[i * 2 + 1] * unit + cy);
   }
   g_frame.polys.push_back(p);
 }
@@ -474,30 +520,34 @@ void Record(Poly& p, int n, const short* xy) {
 // Replaces the software line function: all lines end there.
 void __cdecl My_Line(int x1, int y1, int x2, int y2) {
   if (g_hideModel) return;
+  short xy[4] = {short(x1), short(y1), short(x2), short(y2)};  // finer in the scene (g_sub)
+  x1 = Coarse(x1);
+  y1 = Coarse(y1);
+  x2 = Coarse(x2);
+  y2 = Coarse(y2);
   if (!OnScreen()) {
     SoftLine(x1, y1, x2, y2);
     return;
   }
-  short xy[4] = {short(x1), short(y1), short(x2), short(y2)};
   // All across the screen, above the status line: above all of the wide one.
   const int extra = g_frame.extra;
   const bool across = extra && !g_cockpit && y1 == y2 && std::min(x1, x2) + driver::ViewX() <= 0 &&
                       std::max(x1, x2) + driver::ViewX() >= window::kGameWidth - 1;
   if (across) {
-    xy[0] = short(x1 < x2 ? x1 - extra : x1 + extra);
-    xy[2] = short(x1 < x2 ? x2 + extra : x2 - extra);
+    xy[0] = short(x1 < x2 ? xy[0] - extra * g_sub : xy[0] + extra * g_sub);
+    xy[2] = short(x1 < x2 ? xy[2] + extra * g_sub : xy[2] - extra * g_sub);
     g_wide = extra;
   }
   Poly p{};
   Record(p, 2, xy);
   if (across) g_wide = 0;
   auto draw = [&] { SoftLine(x1, y1, x2, y2); };
-  DrawOntoFrame(std::min(xy[1], xy[3]), std::max(xy[1], xy[3]), draw);
+  DrawOntoFrame(std::min(y1, y2), std::max(y1, y2), draw);
   DrawUnder(draw);
 }
 
 // A shape about w x h pixels large, top left one x, y relative to the view centre.
-void RecordShape(const std::vector<float>& triangles, int w, int h, int x, int y) {
+void RecordShape(const std::vector<float>& triangles, int w, int h, float x, float y) {
   x += driver::ViewX() - g_shift;
   y += driver::ViewY();
   short clip[4];
@@ -513,7 +563,7 @@ void RecordShape(const std::vector<float>& triangles, int w, int h, int x, int y
   }
 }
 
-void RecordBitmap(const BYTE* bits, int stride, int w, int h, int x, int y) {
+void RecordBitmap(const BYTE* bits, int stride, int w, int h, float x, float y) {
   if (w > 0 && h > 0 && w <= stride * 8) RecordShape(glyph::Triangles(bits, stride, w, h), w, h, x, y);
 }
 
@@ -522,16 +572,20 @@ void RecordBitmap(const BYTE* bits, int stride, int w, int h, int x, int y) {
 // rows.
 void DrawSymbol(const WORD* symbol, int x, int y) {
   if (g_hideModel) return;
+  const float fineX = short(x) / float(g_sub), fineY = short(y) / float(g_sub);
+  x = Coarse(short(x));
+  y = Coarse(short(y));
   if (!OnScreen() || (driver::BitmapMode() & 0xC)) {
     SoftSymbol(symbol, x, y);
     return;
   }
   const int w = symbol[0], h = symbol[1] & 0x7FFF;
-  const int left = short(x) - short(symbol[2]), top = short(y) - short(symbol[3]);
+  const int top = short(y) - short(symbol[3]);
   auto draw = [&] { SoftSymbol(symbol, x, y); };
   DrawUnder(draw);  // also puts the bits into the right order
   DrawOntoFrame(top, top + h - 1, draw);
-  RecordBitmap(reinterpret_cast<const BYTE*>(symbol + 5), symbol[4], w, h, left, top);
+  RecordBitmap(reinterpret_cast<const BYTE*>(symbol + 5), symbol[4], w, h, fineX - short(symbol[2]),
+               fineY - short(symbol[3]));
 }
 
 // Replaces the software function for one-colour bitmaps.
@@ -546,6 +600,8 @@ void __cdecl My_Symbol(WORD* symbol, int x, int y) {
 
 // Replaces the software function for text.
 void __cdecl My_Text(int x, int y, const BYTE* text, int n) {
+  x = Coarse(short(x));
+  y = Coarse(short(y));
   const BYTE* font = driver::Font();
   if (!OnScreen() || !font || (driver::BitmapMode() & 0xC)) {
     SoftText(x, y, text, n);
@@ -557,7 +613,7 @@ void __cdecl My_Text(int x, int y, const BYTE* text, int n) {
   DrawOntoFrame(short(y), short(y) + h - 1, draw);
   const unsigned codePage = font == driver::WesternFont() ? 1252 : 866;
   for (int i = 0; i < n; ++i) {
-    const int left = short(x) + i * w, top = short(y);
+    const float left = float(short(x) + i * w), top = short(y);
     const std::vector<float>* letter = w == 8 ? glyph::Letter(font, text[i], codePage) : nullptr;
     if (letter) RecordShape(*letter, w, h, left, top);
     else RecordBitmap(font + 6 + text[i] * stride * h, stride, w, h, left, top);
@@ -568,6 +624,14 @@ void __cdecl My_Text(int x, int y, const BYTE* text, int n) {
 // Replaces the software rasterizer itself, not the driver table entry: the 3D
 // models and the smooth polygons call it directly (0x44FA92, 0x43AD10).
 void __cdecl My_Polygon(int n, short* xy) {
+  // In the scene its points are finer (g_sub): the game gets them in its pixels.
+  const short* const fine = xy;
+  static std::vector<short> coarse;  // nothing below calls back in here
+  if (g_sub > 1 && n > 0) {
+    coarse.resize(size_t(n) * 2);
+    for (int i = 0; i < n * 2; ++i) coarse[size_t(i)] = short(Coarse(xy[i]));
+    xy = coarse.data();
+  }
   const BYTE gameFill = driver::FillMode();
   BYTE fill = gameFill & 7;
   // For the OpenGL driver the game uses 6, which the software rasterizer does not
@@ -637,7 +701,7 @@ void __cdecl My_Polygon(int n, short* xy) {
     p.colours = uint32_t(g_frame.colours.size());
     for (int i = 0; i < n; ++i) g_frame.colours.push_back(BYTE(g_smoothColours[i] + driver::ColourBase()));
   }
-  Record(p, n, xy);
+  Record(p, n, g_sub > 1 ? fine : xy);
   if (statusLine) g_wide = 0;
   if (p.holes || blended) {
     int top = xy[1], bottom = xy[1];
@@ -663,13 +727,29 @@ void __cdecl My_Polygon(int n, short* xy) {
 // Distant objects are dots, black or light by the ground they lie on
 // (0x40ADF0). x, y relative to the view centre.
 int __cdecl My_GetPixel(int x, int y) {
-  x += driver::ViewX();
-  y += driver::ViewY();
+  x = Coarse(short(x)) + driver::ViewX();
+  y = Coarse(short(y)) + driver::ViewY();
   const short* clip = driver::Clip();
   if (x < clip[0] || x > clip[2] || y < clip[1] || y > clip[3]) return 0;
   const size_t i = size_t(y) * driver::Stride() + size_t(x);
   const BYTE c = driver::Target()[i];
   return c == kKey && driver::Target() == driver::ScreenBits() ? g_under[i] : c;
+}
+
+// Replaces the software function for one pixel (the driver's "span" slot), the
+// dots of distant objects (0x40AEA8). colour: the frame's own index, 0 or 7.
+// In the finer scene a pixel of the game at its exact place, like a line
+// without length; elsewhere the game's pixel as before.
+void __cdecl My_Point(int x, int y, int colour) {
+  const short xy[4] = {short(x), short(y), short(x), short(y)};
+  x = Coarse(short(x));
+  y = Coarse(short(y));
+  auto draw = [&] { SoftPoint(x, y, colour); };
+  if (g_sub == 1 || !OnScreen()) return draw();
+  DrawUnder(draw);
+  Poly p{};
+  Record(p, 2, xy);
+  g_frame.polys.back().colour = BYTE(colour);
 }
 
 void Apply() {
@@ -694,6 +774,7 @@ void Apply() {
   replace("symbol", driver::SoftSymbol(), kSoftSymbol, g_softSymbol, reinterpret_cast<void*>(&My_Symbol));
   replace("text", driver::SoftText(), kSoftText, g_softText, reinterpret_cast<void*>(&My_Text));
   replace("picture", driver::SoftImage(), kSoftImage, g_softImage, reinterpret_cast<void*>(&My_Image));
+  replace("point", *reinterpret_cast<void**>(0x47E310), kSoftPoint, g_softPoint, reinterpret_cast<void*>(&My_Point));
   void*& getPixel = driver::GetPixelPtr();
   if (reinterpret_cast<DWORD>(getPixel) == kGetPixel) getPixel = reinterpret_cast<void*>(&My_GetPixel);
   HookScene();
@@ -735,6 +816,16 @@ bool Cycle(bool back) {
   LOG("renderer: %s", Name());
   return true;
 }
+
+int ToggleSubPixel() {
+  if (shim::config.subPixel <= 1 || g_kind != Kind::New) return 0;
+  g_subOn = !g_subOn;
+  const int now = g_subOn ? shim::config.subPixel : 1;
+  LOG("renderer: the scene %d times finer", now);
+  return now;
+}
+
+int SubPixel() { return g_sub; }
 
 Kind Current() { return g_kind; }
 Style CurrentStyle() { return g_style; }

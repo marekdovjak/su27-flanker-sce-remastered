@@ -115,6 +115,7 @@ If not, it leaves that part as it is and writes `unexpected ...` into the log.
 | Key in the simulator | What it does |
 |---|---|
 | **F12**, **Shift+F12** | next / previous way of drawing, see 5.12 |
+| **Ctrl+F12** | the finer scene off and on, to compare, see 5.18 |
 | **Alt+Enter** | full screen and back |
 | **PrtScn** | screenshot into `Pictures\Flanker`, see 5.16 |
 | S | pause (the game's own) |
@@ -131,6 +132,7 @@ that is missing (a file of an older version) is added with its default value at 
 | | `DpiAware` | 1 | Windows does not blur the picture on a scaled desktop |
 | | `Renderer` | high-res-smooth | how a mission starts: `original-flat`, `high-res-flat`, `original-smooth`, `high-res-smooth`; F12 writes its choice here; empty = as the editor's Smooth Shading says |
 | | `Widescreen` | 1 | the high-res modes fill a wide window, see 5.15; 0 = always 4:3 |
+| | `SubPixel` | 4 | the high-res modes project the 3D world this many times finer than 640x480, see 5.18; 1 = as the original, at most 8 |
 | | `Scaling` | fit | `fit` with black bars (4:3, in widescreen hardly any), `stretch` the whole window, `integer` whole multiples only (a window smaller than 1x: as `fit`) |
 | | `Filter` | nearest | enlarging 640x480: `nearest` sharp pixels, `linear` blurred |
 | | `FixMirroredText` | 1 | see 5.8 |
@@ -396,6 +398,45 @@ normal), 3 (pattern, decals), 4 (only far away), 0 and 1 (lines); colours as `FU
 and attachment points kept, hardly changed the look: put aside. Details in
 `docs/f25-models.md`.
 
+### 5.18 The finer scene (SubPixel)
+
+Only in the high-res modes. The game projects the 3D world onto whole pixels of 640x480. With
+`[Display] SubPixel=4` it projects onto pixels 4 times finer, with no change to its code (all in
+`renderer.cpp`):
+
+- **The camera** (`My_Scene`). While the scene function (`0x4504D7`) runs, the half width and half
+  height in pixels (+0x20, +0x22) and the width and height (+8, +0xA) are made N times larger,
+  together with the widescreen change (5.15). The scale (+0x1A) stays. The game then draws the same
+  view into a picture N times larger, by itself. What it throws away, its levels of detail and its
+  clipping come out the same: a paused frame had the same 1,138 polygons with 5,062 points either
+  way, in the same order, and the same after rounding. The clipping rectangle and the view centre
+  stay those of 640x480.
+- **What the scene draws with** gets the finer coordinates: polygons (`My_Polygon`), lines,
+  symbols, text, `GetPixel`, and one pixel (`0x47E310`, the driver's slot "span": `FUN_0045be85(x,
+  y, colour)`, the dots of distant objects from `0x40AEA8`). Each records them divided by N
+  (`g_sub`, floats) and gives the game's own functions the rounded ones (`Coarse`): the key colour,
+  the layer under, `GetPixel`. A dot is recorded as a pixel of the game at its exact place (a line
+  without length). `[Debug] ReplaceModels` divides its projection by N too (`renderer::SubPixel`).
+- **Ctrl+F12** switches between N and 1 while flying, to compare; the title says which.
+
+What it changes: distant aircraft and objects have their exact shape instead of steps of a whole
+pixel, and thin distant terrain (roads, the edges of fields, the coast) keeps its real width.
+Rounded to whole pixels it alternated between no height and a whole pixel, which made the
+horizon flicker in motion.
+
+What it does not change: **near things still move in steps.** The game computes positions
+coarser than the projection, before it projects. Measured with a hash of the scene's points per
+picture: in a recorded flight (`.TRK`) the scene changes only every 1/16 s (every 3 to 4 pictures
+at 60 per second, 5.13). In a live flight it changes every picture, but a slow roll on the runway
+changes it only every 3 to more than 7 pictures. The stripes of the runway then jump. A finer
+projection cannot help there; that would need the game's transformation into camera space (not
+looked into).
+
+N is 1 to 8. 8 works too (take-off, cockpit, no overflow seen: the coordinates are 16-bit, the
+scene's polygons reach about 455 pixels of the game from the centre, at 8 times that is 3,640),
+but in a window 1440 pixels high it looks no different from 4: a pixel of the game is only 3
+pixels of the window there.
+
 ## 6. What we know about the game
 
 ### Files
@@ -579,8 +620,9 @@ keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
 
 - **The panel of the cockpit has no more detail than in 640x480.** Its edges are smooth and the
   instruments on it sharp, but the numbers on the dials and the labels are part of the picture.
-- **Corners of polygons lie on whole pixels of 640x480,** because that is what the game sends.
-  Edges are sharp, but distant things jump a little as they move.
+- **Corners of the scene's polygons lie on a grid 4 times finer than 640x480** (5.18); the
+  cockpit and everything 2D on whole pixels, because that is what the game sends. Near things
+  still move in steps (a slow roll on the runway): the game computes their positions coarser.
 - **The original modes and the map are 4:3.** Only the high-res modes are wide (5.15).
 - **Distant roads** are continuous in the high-res modes, the original shows them dotted.
 

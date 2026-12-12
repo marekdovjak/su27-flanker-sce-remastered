@@ -34,6 +34,8 @@ library, and the original game is left.
   high-res smooth, and the next mission starts with the last one. The originals stay exactly as in
   1997.
 - **Widescreen:** the high-res modes show more of the world left and right, also in the cockpit.
+- **Finer 3D world:** the high-res modes place the scene 4 times finer than 640x480, so distant
+  aircraft and terrain keep their exact shape; **Ctrl+F12** compares it with the original.
 - **60 pictures per second** instead of 32. The flight itself is not faster.
 - **Sound** keeps playing.
 - **Screenshots** with **PrtScn**, as large as the window, into `Pictures\Flanker`.
@@ -117,6 +119,7 @@ of `m"..."` plays a recorded flight.
 | Key in the simulator | What it does |
 |---|---|
 | **F12**, **Shift+F12** | the next / previous way of drawing |
+| **Ctrl+F12** | the finer 3D world off and on (high-res modes) |
 | **Alt+Enter** | full screen and back |
 | **PrtScn** | a screenshot |
 | everything else | as in the original game (F1 cockpit, F2 outside view, S pause, ...) |

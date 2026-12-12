@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -50,6 +51,10 @@ constexpr char kDefaultIni[] =
     "SmoothCockpit=1\r\n"
     "; The high-res pictures show more of the world left and right in a wide window; 0 = always 4:3.\r\n"
     "Widescreen=1\r\n"
+    "; The high-res pictures place the 3D world this many times finer than the game's own\r\n"
+    "; 640x480 pixels: distant objects and terrain are exact; 1 = as the original, up to 8.\r\n"
+    "; Ctrl+F12 switches between this and 1 while flying.\r\n"
+    "SubPixel=4\r\n"
     "; Pictures per second in the simulator, 32 to 250 (the original has 32); 0 = original.\r\n"
     "FrameRate=60\r\n"
     "\r\n"
@@ -99,6 +104,7 @@ constexpr Key kKeys[] = {
     {"Display", "Font", "Consolas"},
     {"Display", "SmoothCockpit", "1"},
     {"Display", "Widescreen", "1"},
+    {"Display", "SubPixel", "4"},
     {"Display", "FrameRate", "60"},
     {"Capture", "Folder", ""},
     {"Window", "X", "0"},
@@ -171,6 +177,7 @@ Config Load(const std::string& iniPath) {
   c.traceModels = GetBool(iniPath, "Debug", "TraceModels", false);
   c.replaceModels = GetBool(iniPath, "Debug", "ReplaceModels", false);
   c.traceDriver = GetBool(iniPath, "Debug", "TraceDriver", false);
+  c.subPixel = std::clamp(GetInt(iniPath, "Display", "SubPixel", c.subPixel), 1, 8);
 
   c.winX = GetInt(iniPath, "Window", "X", 0);
   c.winY = GetInt(iniPath, "Window", "Y", 0);

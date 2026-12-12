@@ -159,8 +159,8 @@ int WINAPI My_GetSystemMetrics(int index) {
 }
 
 Limited g_showCursor(30);
-// F12 switches to the next renderer, Shift+F12 to the previous one (simulator).
-// The key never reaches the game.
+// F12 switches to the next renderer, Shift+F12 to the previous one, Ctrl+F12
+// the finer scene off and on (simulator). The key never reaches the game.
 REAL(PeekMessageA);
 BOOL WINAPI My_PeekMessageA(LPMSG m, HWND hwnd, UINT first, UINT last, UINT remove) {
   const BOOL r = Real_PeekMessageA(m, hwnd, first, last, remove);
@@ -168,8 +168,15 @@ BOOL WINAPI My_PeekMessageA(LPMSG m, HWND hwnd, UINT first, UINT last, UINT remo
   window::Tick();
   if (r && m->wParam == VK_F12 && (m->message == WM_KEYDOWN || m->message == WM_KEYUP)) {
     const bool press = m->message == WM_KEYDOWN && !(m->lParam & 0x40000000) && (remove & PM_REMOVE);  // not auto-repeat
-    if (press && renderer::Cycle(GetKeyState(VK_SHIFT) < 0))
+    if (press && GetKeyState(VK_CONTROL) < 0) {  // [Display] SubPixel off and on
+      if (const int sub = renderer::ToggleSubPixel()) {
+        char note[80];
+        std::snprintf(note, sizeof(note), sub > 1 ? "3D scene %d times finer (Ctrl+F12)" : "3D scene in the game's pixels (Ctrl+F12)", sub);
+        window::ShowNote(note);
+      }
+    } else if (press && renderer::Cycle(GetKeyState(VK_SHIFT) < 0)) {
       window::ShowRenderer(renderer::Name());
+    }
     m->message = WM_NULL;
   }
   return r;

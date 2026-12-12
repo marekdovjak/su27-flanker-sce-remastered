@@ -615,8 +615,9 @@ void DrawModel(BYTE* model, void* edx, void* colours, int lod, void* from, const
     for (int i = 0; i < 3; ++i) d.origin[i] = float(tr->t[i]);
     const short* c = reinterpret_cast<const short*>(camera);
     const float sx = c[13], sy = c[14], sz = c[15];
-    d.a = c[16] * sx / sz;
-    d.b = c[17] * sy / sz;
+    const float unit = 1.0f / float(renderer::SubPixel());  // its pixels may be finer than the game's
+    d.a = c[16] * sx / sz * unit;
+    d.b = c[17] * sy / sz * unit;
   }
   if (mesh < 0 || !renderer::RecordModel(d)) return DrawGame(model, edx, colours, lod);
   // Of the game's model only its shadow, on the ground: behind ours.
