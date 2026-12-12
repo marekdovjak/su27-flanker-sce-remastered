@@ -58,6 +58,7 @@
     <ClCompile Include="renderer.cpp" />
     <ClCompile Include="capture.cpp" />
     <ClCompile Include="models.cpp" />
+    <ClCompile Include="fine_space.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="shim.h" />
@@ -76,6 +77,7 @@
     <ClInclude Include="renderer.h" />
     <ClInclude Include="capture.h" />
     <ClInclude Include="models.h" />
+    <ClInclude Include="fine_space.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="shim.def" />

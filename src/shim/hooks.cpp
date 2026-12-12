@@ -170,12 +170,9 @@ BOOL WINAPI My_PeekMessageA(LPMSG m, HWND hwnd, UINT first, UINT last, UINT remo
   joystick::Poll();
   if (r && m->wParam == VK_F12 && (m->message == WM_KEYDOWN || m->message == WM_KEYUP)) {
     const bool press = m->message == WM_KEYDOWN && !(m->lParam & 0x40000000) && (remove & PM_REMOVE);  // not auto-repeat
-    if (press && GetKeyState(VK_CONTROL) < 0) {  // [Display] SubPixel off and on
-      if (const int sub = renderer::ToggleSubPixel()) {
-        char note[80];
-        std::snprintf(note, sizeof(note), sub > 1 ? "3D scene %d times finer (Ctrl+F12)" : "3D scene in the game's pixels (Ctrl+F12)", sub);
-        window::ShowNote(note);
-      }
+    if (press && GetKeyState(VK_CONTROL) < 0) {  // [Display] SubPixel and FinePositions off and on
+      if (const int on = renderer::ToggleFiner())
+        window::ShowNote(on > 0 ? "finer 3D world (Ctrl+F12)" : "3D world as the game has it (Ctrl+F12)");
     } else if (press && renderer::Cycle(GetKeyState(VK_SHIFT) < 0)) {
       window::ShowRenderer(renderer::Name());
     }

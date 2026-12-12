@@ -10,6 +10,7 @@
 #include "capture.h"
 #include "cdrom.h"
 #include "driver.h"
+#include "fine_space.h"
 #include "frame_rate.h"
 #include "joystick.h"
 #include "renderer.h"
@@ -98,7 +99,10 @@ void Start(HMODULE self) {
   }
   joystick::Init(known);
   if (shim::program == shim::Program::Simulator) capture::Init();
-  if (known && shim::program == shim::Program::Simulator) models::Init();
+  if (known && shim::program == shim::Program::Simulator) {
+    fine_space::Init();
+    models::Init();
+  }
   hooks::Install(GetModuleHandleA(nullptr));
 }
 

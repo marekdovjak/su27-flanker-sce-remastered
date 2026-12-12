@@ -5,6 +5,8 @@
 //   callers:<addr>   callers of the function containing addr
 //   mk:<addr>        decompiled C of code Ghidra did not recognize as a function: creates one at addr first
 //   dis:<lo>-<hi>    disassembly
+//   grep:<regex>     every instruction whose text matches (Java regex, found anywhere in it), e.g.
+//                    "grep:\\+ 0x69\\]" (in PowerShell quote it; a comma cannot be used)
 // @category Flanker
 
 import java.io.File;
@@ -61,6 +63,13 @@ public class Query extends GhidraScript {
             if (ins == null) { w.println(p + "  ??"); p = p.add(1); continue; }
             w.println(p + "  " + ins);
             p = p.add(ins.getLength());
+          }
+        } else if (q.startsWith("grep:")) {
+          java.util.regex.Pattern pat = java.util.regex.Pattern.compile(q.substring(5));
+          for (Instruction ins : currentProgram.getListing().getInstructions(true)) {
+            if (!pat.matcher(ins.toString()).find()) continue;
+            Function f = getFunctionContaining(ins.getAddress());
+            w.printf("%s  %-40s %s%n", ins.getAddress(), ins, f != null ? f.getEntryPoint() + " " + f.getName() : "");
           }
         } else if (q.startsWith("callers:")) {
           Function f = getFunctionContaining(toAddr(q.substring(8)));

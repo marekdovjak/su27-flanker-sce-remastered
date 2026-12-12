@@ -55,6 +55,9 @@ constexpr char kDefaultIni[] =
     "; 640x480 pixels: distant objects and terrain are exact; 1 = as the original, up to 8.\r\n"
     "; Ctrl+F12 switches between this and 1 while flying.\r\n"
     "SubPixel=4\r\n"
+    "; The high-res pictures place the 3D world before the camera more precisely: near ground and\r\n"
+    "; objects move smoothly (taxiing); 0 = in the game's own steps. Ctrl+F12 switches it too.\r\n"
+    "FinePositions=1\r\n"
     "; Pictures per second in the simulator, 32 to 250 (the original has 32); 0 = original.\r\n"
     "FrameRate=60\r\n"
     "\r\n"
@@ -147,6 +150,7 @@ constexpr Key kKeys[] = {
     {"Display", "SmoothCockpit", "1"},
     {"Display", "Widescreen", "1"},
     {"Display", "SubPixel", "4"},
+    {"Display", "FinePositions", "1"},
     {"Display", "FrameRate", "60"},
     {"Capture", "Folder", ""},
     {"Joystick", "HatUp", "Num8"},
@@ -245,6 +249,7 @@ Config Load(const std::string& iniPath) {
   c.replaceModels = GetBool(iniPath, "Debug", "ReplaceModels", false);
   c.traceDriver = GetBool(iniPath, "Debug", "TraceDriver", false);
   c.subPixel = std::clamp(GetInt(iniPath, "Display", "SubPixel", c.subPixel), 1, 8);
+  c.finePositions = GetBool(iniPath, "Display", "FinePositions", c.finePositions);
 
   c.winX = GetInt(iniPath, "Window", "X", 0);
   c.winY = GetInt(iniPath, "Window", "Y", 0);

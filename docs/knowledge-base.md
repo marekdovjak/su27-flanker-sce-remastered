@@ -67,6 +67,7 @@ Not in git: `original/` and `game/` (the game is copyrighted; everyone needs the
 | `src/shim/renderer.cpp` | F12 modes, recording what the game draws |
 | `src/shim/glyph.cpp` | letters and HUD symbols as sharp shapes |
 | `src/shim/smooth_pixels.cpp` | smooth edges of the cockpit |
+| `src/shim/fine_space.cpp` | near things placed before the camera exactly (5.20) |
 | `src/shim/frame_rate.cpp` | pictures per second |
 | `src/shim/config.cpp` | `game\flanker.ini` |
 | `src/shim/log.cpp` | the logs |
@@ -115,7 +116,7 @@ If not, it leaves that part as it is and writes `unexpected ...` into the log.
 | Key in the simulator | What it does |
 |---|---|
 | **F12**, **Shift+F12** | next / previous way of drawing, see 5.12 |
-| **Ctrl+F12** | the finer scene off and on, to compare, see 5.18 |
+| **Ctrl+F12** | the finer 3D world (SubPixel and FinePositions) off and on, to compare, see 5.18, 5.20 |
 | **Alt+Enter** | full screen and back |
 | **PrtScn** | screenshot into `Pictures\Flanker`, see 5.16 |
 | S | pause (the game's own) |
@@ -133,6 +134,7 @@ that is missing (a file of an older version) is added with its default value at 
 | | `Renderer` | high-res-smooth | how a mission starts: `original-flat`, `high-res-flat`, `original-smooth`, `high-res-smooth`; F12 writes its choice here; empty = as the editor's Smooth Shading says |
 | | `Widescreen` | 1 | the high-res modes fill a wide window, see 5.15; 0 = always 4:3 |
 | | `SubPixel` | 4 | the high-res modes project the 3D world this many times finer than 640x480, see 5.18; 1 = as the original, at most 8 |
+| | `FinePositions` | 1 | the high-res modes place the 3D world before the camera exactly: near ground and objects move smoothly when taxiing, see 5.20; 0 = in the game's steps |
 | | `Scaling` | fit | `fit` with black bars (4:3, in widescreen hardly any), `stretch` the whole window, `integer` whole multiples only (a window smaller than 1x: as `fit`) |
 | | `Filter` | nearest | enlarging 640x480: `nearest` sharp pixels, `linear` blurred |
 | | `FixMirroredText` | 1 | see 5.8 |
@@ -202,6 +204,8 @@ Everything of kinds 2 and 3:
 | `0x43D1B6` | one byte, 1 → 0x7F | the map is always loaded in a form that suits OpenGL too |
 | `0x462BB0` | the time of a picture, 18 values | pictures per second |
 | `0x465654`, `0x47E2DC` (bit `0x8`) | which driver draws, and "output by software" | switching with F12 |
+| `0x42756B` | the call of `0x44ADD1` in `FUN_00427530` → `My_TerrainVertices` | the terrain's polygons placed exactly (5.20) |
+| `0x450010` | jump to `My_ModelVertices` at its start | the models' vertices placed exactly (5.20) |
 
 ### 5.4 Playing without the CD
 
@@ -434,36 +438,8 @@ pixel, and thin distant terrain (roads, the edges of fields, the coast) keeps it
 Rounded to whole pixels it alternated between no height and a whole pixel, which made the
 horizon flicker in motion.
 
-What it does not change: **near things still move in steps.** The game computes positions
-coarser than the projection, before it projects. Measured with a hash of the scene's points per
-picture: in a recorded flight (`.TRK`) the scene changes only every 1/16 s (every 3 to 4 pictures
-at 60 per second, 5.13). In a live flight it changes every picture, but a slow roll on the runway
-changes it only every 3 to more than 7 pictures. The stripes of the runway then jump. A finer
-projection cannot help there. Why, measured on 2026-12-12 (outside view, slow taxi, `T_FTOFF.MIS`):
-
-- **The ground is put into camera space in steps of 4 to 5 units.** The terrain's tiles
-  (`FUN_00442510`, the transform at `0x484D10`) are prepared by `FUN_00427220(transform, shift)`
-  with shift 1 for the nearest tiles (3, 5 and 7 for the farther ones). It takes the tile's offset
-  from the camera `>> shift`, multiplies it by the camera's scale (+0x1A..+0x1E, about 0.26 to 0.5)
-  and keeps a whole number: one step is 2 units / scale, i.e. 2 units up and down, about 3.8 to
-  the side and 4.6 ahead (6 to 7 cm; the game has about 63 units per metre). The vertices then come
-  out as 16-bit numbers in these units (`0x44B000`, `0x44ADD1`, through pointers at +0x75, +0x71).
-  At 2.2 m/s (2.5 units per picture) the nearest tile's offset changed by 0 or 1 step per picture,
-  irregularly; slower, once in several pictures. A point of the runway 16 m away moves by about
-  1.5 to 2 of the game's pixels at each step (4 to 6 pixels of a 1440-pixel window). In the air
-  nothing is that near, so the same steps are not seen.
-- **Positions are whole units (1.6 cm).** The player's aircraft is drawn at +0x43 (ints), copied
-  each picture from the simulation (+0x25) by its function `0x407C30` (vtable + 0x2C). The cockpit
-  (`FUN_00425534`) and the outside view (`FUN_00425aa1`) take the camera from there. At 2 m/s the
-  camera moves 1 or 2 units a picture, rounding is about a third of the step. The flight model
-  itself keeps 1/32 of a unit (+0x210).
-- **The simulation's steps of 1/128 s** (5.13): 2 of them per picture, every ~20th picture 3. A small
-  part when slow (about a tenth of the unevenness at 2 m/s), most of it at 30 m/s.
-  `0x407C30` can move the drawn position ahead by the object's speed (+0x9B, units per 1/16 s)
-  times `0x462B98` ms, but the game sets that only for recordings, and at most 20 ms.
-
-The cockpit view has the same steps, the outside view shows them best: the runway passes close
-under the camera.
+What it does not change: near things moving in steps, a slow roll on the runway most of all.
+The game places them coarser than any projection, before it projects; 5.20 is about that.
 
 N is 1 to 8. 8 works too (take-off, cockpit, no overflow seen: the coordinates are 16-bit, the
 scene's polygons reach about 455 pixels of the game from the centre, at 8 times that is 3,640),
@@ -550,6 +526,43 @@ because readings of 0 do not count. The buttons were not tried yet. With the sti
 followed the slider. The shim logs it now: `joyGetPosEx` with the raw values while they change
 (at most 5 times a second, 400 lines), and in the simulator also the `joywin.ini` values and the
 controls the flight model got from the reading before (`before: roll ... throttle ...`).
+
+### 5.20 Near things without steps (FinePositions)
+
+Taxiing slowly, the stripes of the runway and other near things jumped, a little now and then;
+in the air everything was smooth. `fine_space.cpp`, only in the high-res modes, **Ctrl+F12**
+switches it off and on together with SubPixel.
+
+**Why it jumped** (measured 2026-12-12, outside view, `T_FTOFF.MIS`). The game puts every vertex
+into camera space as a 16-bit number before it projects. `FUN_00427220(transform, shift)` prepares
+that: the model's or tile's offset from the camera (+0x12, ints) `>> shift`, times the camera's
+scale (+0x1A..+0x1E: the view is x = ±z, y = ±z there, 0.26 to 0.53), rounded; the unit is then
+`2^shift / scale` units of the game. The vertex functions `0x44ADD1` (2 coordinates) and `0x44B000`
+(3) apply it. The terrain is a tree of tiles of 33 km down to 2 km (`FUN_00442bb0`,
+`FUN_00442510`, the transform `0x484D10`, shift 7, 5, 3; shift 1 is only the dots on the ground,
+`FUN_0040aee9`). The runway lies in a tile of 2 km with shift 3: steps of 15 to 30 units of the
+game (25 to 50 cm), and the whole runway jumps by one when the camera has gone that far. A 16-bit
+transform cannot be finer for a tile that size. Models have shift 0 mostly: steps of 2 to 4 units.
+
+**What the shim does.** It computes the vertices itself, in place of `0x44ADD1` for the
+terrain's polygons (the one call at `0x42756B` in `FUN_00427530`) and of `FUN_00450010` for the
+models (both of their vertices at once): from the exact offset and matrix (+0x00, +0x12, +0x68,
+the camera's scale), in the finest unit that fits that one call: the largest coordinate below
+16,000, from 1/16 of the game's unit up, never coarser than the game's. The outcode flags are
+those of the game's functions (z ≤ 1, x and y beyond ±z), and so is the returned AND of them.
+That every call has its own unit does not matter: the clipping and the projection after it
+(`FUN_00410ff9`, `FUN_004110ac`) compare x and y with z and divide by z, the unit cancels out.
+Not touched: the transform itself (other code reads its exponent +0x69, `FUN_0044ce90`), and the
+projected mode (+0x1E = 1, `FUN_00427480`).
+
+Measured on the same taxi and take-off (both in each picture, the error of the corners' place on
+the screen against the exact one, near ones 3 to 60 m ahead, in quarter pixels of the game):
+terrain 21 on average, at most 200, now 0.33 and at most 6.8; models 1.3 and 3.3, now 0.09 and
+0.26. Marek, taxiing: it looks a lot better (2026-12-12).
+
+The positions themselves are still whole units (1.6 cm) and change in steps of the simulation
+(1/128 s, 5.13). That is far less than before; moving the drawn position ahead between the steps,
+as recordings do (`0x407C30`, `0x462B98`, at most 20 ms there), is not done.
 
 ## 6. What we know about the game
 
@@ -689,6 +702,7 @@ Ghidra 12.2 and JDK 25 go into `tools\_re\` (addresses for download at the top o
 | `refs:FROM-TO` | who uses these addresses |
 | `callers:ADDR` | who calls the function |
 | `mk:ADDR` | as `dec`, for code Ghidra did not recognize as a function |
+| `grep:REGEX` | every instruction whose text matches, e.g. `"grep:\+ 0x69\]"` for who reads a field (no comma in it) |
 
 What worked well: first let the shim log calls (`TraceDriver=1` for drawing), so it is
 clear what the game really does. Only then read the code around it.
@@ -725,6 +739,7 @@ Helpers in `tools\test\` (the help is at the top of each):
 | `perf.ps1` | GPU, CPU and memory of the simulator during a recorded flight |
 | `sound.ps1` (+ `AudioMeter.cs`) | is there sound: the peak level of the simulator's audio |
 | `objs.ps1` | reads the simulator's memory while it runs (the cockpit's objects) |
+| `peek.ps1` | starts a mission and reads the simulator's memory with a few lines of PowerShell (`-Read`) |
 | `SendKey.cs` | a real key press (PrtScn), only while the simulator is in front |
 
 **A release:** change the version in `src\common\version.h`, then `tools\release.ps1` builds Release and
@@ -749,8 +764,9 @@ keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
 - **The panel of the cockpit has no more detail than in 640x480.** Its edges are smooth and the
   instruments on it sharp, but the numbers on the dials and the labels are part of the picture.
 - **Corners of the scene's polygons lie on a grid 4 times finer than 640x480** (5.18); the
-  cockpit and everything 2D on whole pixels, because that is what the game sends. Near things
-  still move in steps (a slow roll on the runway): the game computes their positions coarser.
+  cockpit and everything 2D on whole pixels, because that is what the game sends.
+- **Positions are still whole units of the game (1.6 cm)** and the simulation goes in steps of
+  1/128 s (5.20); the drawn position could be moved ahead between them as in recordings.
 - **The original modes and the map are 4:3.** Only the high-res modes are wide (5.15).
 - **Distant roads** are continuous in the high-res modes, the original shows them dotted.
 

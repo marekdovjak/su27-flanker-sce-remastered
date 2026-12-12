@@ -19,6 +19,7 @@ struct Config {
   bool replaceModels = false;      // [Debug] ReplaceModels: Flanker 2.5 models from game\models (tried, not used)
   bool traceDriver = false;        // [Debug] TraceDriver: log the render driver calls (phase 7)
   int subPixel = 4;                // [Display] SubPixel: the high-res renderers project the 3D scene this many times finer, 1..8
+  bool finePositions = true;       // [Display] FinePositions: the high-res renderers place the 3D world before the camera more precisely
   std::string font = "Consolas";   // [Display] Font: letters of the high-res renderers, empty: the game's
   bool smoothCockpit = true;       // [Display] SmoothCockpit: its edges in the high-res renderers
   bool widescreen = true;          // [Display] Widescreen: the high-res renderers fill a wide window

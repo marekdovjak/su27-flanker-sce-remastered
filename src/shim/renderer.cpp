@@ -13,6 +13,7 @@
 
 #include "config.h"
 #include "driver.h"
+#include "fine_space.h"
 #include "glyph.h"
 #include "log.h"
 #include "shim.h"
@@ -323,6 +324,10 @@ void __fastcall My_Scene(Camera* camera) {
   const int extra = high ? window::WideExtra() : 0;
   const int sub = high && g_subOn ? shim::config.subPixel : 1;
   const bool cockpit = g_inCockpit && reinterpret_cast<DWORD>(camera) == kMainCamera;
+  struct Fine {  // [Display] FinePositions, while the scene is drawn
+    explicit Fine(bool on) { fine_space::SetActive(on); }
+    ~Fine() { fine_space::SetActive(false); }
+  } fine(high && g_subOn);
   if (extra == 0 && sub == 1) {
     g_scene(camera);
     if (cockpit) BeginCockpit(0);
@@ -825,12 +830,12 @@ bool Cycle(bool back) {
   return true;
 }
 
-int ToggleSubPixel() {
-  if (shim::config.subPixel <= 1 || g_kind != Kind::New) return 0;
+int ToggleFiner() {
+  if ((shim::config.subPixel <= 1 && !fine_space::Available()) || g_kind != Kind::New) return 0;
   g_subOn = !g_subOn;
-  const int now = g_subOn ? shim::config.subPixel : 1;
-  LOG("renderer: the scene %d times finer", now);
-  return now;
+  LOG("renderer: the scene %d times finer, fine positions %s", g_subOn ? shim::config.subPixel : 1,
+      g_subOn && fine_space::Available() ? "on" : "off");
+  return g_subOn ? 1 : -1;
 }
 
 int SubPixel() { return g_sub; }

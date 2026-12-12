@@ -35,7 +35,8 @@ library, and the original game is left.
   1997.
 - **Widescreen:** the high-res modes show more of the world left and right, also in the cockpit.
 - **Finer 3D world:** the high-res modes place the scene 4 times finer than 640x480, so distant
-  aircraft and terrain keep their exact shape; **Ctrl+F12** compares it with the original.
+  aircraft and terrain keep their exact shape, and put near things before the camera exactly, so
+  the runway no longer jumps while taxiing; **Ctrl+F12** compares it with the original.
 - **Joystick:** the editor no longer says after a while that there is none; the hat looks
   around and buttons 5 to 16 give the game's commands (lock, chaff, gear, ...).
 - **60 pictures per second** instead of 32. The flight itself is not faster.
