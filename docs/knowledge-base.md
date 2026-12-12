@@ -311,7 +311,11 @@ radar) is drawn over it with the same functions as the HUD. That gives two separ
 
 The game can start with both of its drivers ready only if it starts with Smooth Shading. The
 shim therefore always starts it that way, and when the mission runs it goes back to
-what was asked for. The key is caught in `PeekMessageA`, the game never sees it.
+what was asked for. The key is caught in `PeekMessageA`, the game never sees it. Nothing is lost:
+the simulator has no use for F12 (checked 2026-12-12). Its keys go through `FUN_00419e90` (live)
+and the switch in `FUN_004381d0` (recordings); F1 to F11 (scan codes 0x3B..0x44, 0x57) are the
+views, F12 (0x58) is not there, no instruction compares with 0x58 or with VK_F12 (0x7B), and the
+simulator never asks `GetKeyState` or `GetAsyncKeyState`. The editor is left alone.
 
 The choice is written to `flanker.ini` at once (`[Display] Renderer`) and the next mission
 starts with it. It counts more than the editor's option Smooth Shading. Without a choice a mission
