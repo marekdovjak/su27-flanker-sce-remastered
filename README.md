@@ -39,6 +39,8 @@ library, and the original game is left.
   the runway no longer jumps while taxiing; **Ctrl+F12** compares it with the original.
 - **Joystick:** the editor no longer says after a while that there is none; the hat looks
   around and buttons 5 to 16 give the game's commands (lock, chaff, gear, ...).
+- **The editor's map with the mouse:** the wheel zooms around the cursor, dragging with the
+  right or middle button moves the map.
 - **60 pictures per second** instead of 32. The flight itself is not faster.
 - **Sound** keeps playing.
 - **Screenshots** with **PrtScn**, as large as the window, into `Pictures\Flanker`.

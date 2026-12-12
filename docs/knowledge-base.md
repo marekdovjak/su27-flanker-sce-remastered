@@ -68,6 +68,7 @@ Not in git: `original/` and `game/` (the game is copyrighted; everyone needs the
 | `src/shim/glyph.cpp` | letters and HUD symbols as sharp shapes |
 | `src/shim/smooth_pixels.cpp` | smooth edges of the cockpit |
 | `src/shim/fine_space.cpp` | near things placed before the camera exactly (5.20) |
+| `src/shim/editor_map.cpp` | the editor's map with the mouse wheel and dragging (5.21) |
 | `src/shim/frame_rate.cpp` | pictures per second |
 | `src/shim/config.cpp` | `game\flanker.ini` |
 | `src/shim/log.cpp` | the logs |
@@ -122,6 +123,11 @@ If not, it leaves that part as it is and writes `unexpected ...` into the log.
 | S | pause (the game's own) |
 | F1, F2 | cockpit, outside view (the game's own) |
 | numeric keypad | look around in the cockpit: 4, 6, 8, 2, slanting 7, 9, 1, 3, straight ahead 5 (the game's own) |
+
+| Mouse on the editor's map | What it does |
+|---|---|
+| **wheel** | zoom in and out around the cursor, see 5.21 |
+| **right** or **middle button, dragged** | move the map; a right click without moving is the editor's as before |
 
 `game\flanker.ini` takes effect at the next start. It shows every setting with a comment; a key
 that is missing (a file of an older version) is added with its default value at the next start.
@@ -572,6 +578,43 @@ The positions themselves are still whole units (1.6 cm) and change in steps of t
 (1/128 s, 5.13). That is far less than before; moving the drawn position ahead between the steps,
 as recordings do (`0x407C30`, `0x462B98`, at most 20 ms there), is not done.
 
+### 5.21 The editor's map with the mouse
+
+The editor's map had no wheel and could not be dragged: in 1996 it had only Zoom In, Zoom Out,
+Previous Scale and Entire Map (menu View, toolbar, grey + and -), the tool Pan (Ctrl+M: drag, the
+map moves when the button is let go) and the scroll bars. `editor_map.cpp`, only in the editor
+of SCE 1.5 (time stamp `0x3395920E`, image size `0x8B000`).
+
+**How the editor's map works** (SU27.EXE, found 2026-12-12). The map window `CMapeWinView`
+(`0x45E110`, an MFC `CWnd`, its `m_hWnd` at +0x20) hands the mouse to the map object
+(`0x453134`) through `FUN_0042a77f`, which passes it to the current tool. The object, packed:
++0x04 and +0x06 the window's width and height (shorts), +0x12 the centre north (±3,200,000),
++0x16 the scale (0xC80 up to 16,000,000 = the whole map), +0x1A the centre east (±6,400,000),
++0x22 "recompute at the next drawing", +0x8CE.. a ring of 40 views for Previous Scale. Its message
+map is at `0x44A8F8`: WM_LBUTTONDOWN/UP/DBLCLK, WM_MOUSEMOVE, WM_RBUTTONDOWN (cancels Pan and
+Zoom, opens the context menus on the press), WM_HSCROLL/VSCROLL; no wheel, no middle button.
+Functions: `FUN_0041c020(map, &east, &north, x | y << 16)` the point of the map under a pixel
+(the centre + an offset that depends only on the scale and the window), `FUN_0042e710(map,
+draw)` keeps the scale within its limits, puts the view into the ring, updates the scroll bars and
+the toolbar, draws if asked; `FUN_004071c7(map)` draws; `FUN_00419c5c()` the scroll bars. Zoom In
+is the tool `0x42a85d` (a click halves the scale there, a box fits it), Zoom Out `FUN_0042e91b`
+doubles it, Pan is the tool `0x42a83e`. All are `__thiscall`/`__fastcall` of MSVC and keep EBX.
+Command numbers: `tools\res.py game\SU27.EXE` lists the menus, keys and texts.
+
+**What the shim does.** A `WH_GETMESSAGE` hook of the editor's thread sees the mouse before MFC:
+
+- **wheel** over the map window: each notch the scale by √2, the point under the cursor stays
+  (its offset from the centre grows with the scale); out to the whole map the map is centred as
+  Entire Map does it, the editor cannot move it there. Each notch goes into Previous Scale.
+- **middle button**: dragging moves the map at once, the point under the cursor stays under it.
+- **right button**: held, and moved more than a few pixels, it drags as the middle one. Let go
+  without moving, the editor gets its press then, and its context menu opens on the release
+  instead of the press. At the whole map there is nothing to move, the press goes to the editor
+  at once.
+- During a drag each picture is drawn without the ring; the drag goes into it once at the end.
+
+Marek: dragging with the right button and zooming with the wheel work (2026-12-12).
+
 ## 6. What we know about the game
 
 ### Files
@@ -760,7 +803,8 @@ moving (`-Watch 10`) and the capture limit (`-Capture 4`); run it with the 32-bi
 Without Ghidra, `dumpbin /disasm` of Visual Studio reads `FSIM.LBB`, `SU27.EXE` and Windows' own
 DLLs (`C:\Windows\SysWOW64\winmm.dll`).
 
-`tools\pe.py`: the header and imports of a PE file. `tools\imm.py`: where a value appears in the code of
+`tools\pe.py`: the header and imports of a PE file. `tools\res.py`: the menus, keys and texts of a PE
+file with their command numbers. `tools\imm.py`: where a value appears in the code of
 `FSIM.LBB`. `tools\shapes\tree2obj.py`: a model of the game as OBJ (5.17); `tools\shapes\objgroups.py`:
 keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
 (`docs/f25-models.md`).

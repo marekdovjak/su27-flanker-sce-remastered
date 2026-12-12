@@ -10,6 +10,7 @@
 #include "capture.h"
 #include "cdrom.h"
 #include "driver.h"
+#include "editor_map.h"
 #include "fine_space.h"
 #include "frame_rate.h"
 #include "joystick.h"
@@ -85,7 +86,12 @@ void Start(HMODULE self) {
       shim::config.winWidth, shim::config.winHeight, shim::config.winX, shim::config.winY,
       shim::config.winMaximized ? " maximized" : "", shim::config.winFullscreen ? " fullscreen" : "");
 
-  if (shim::program == shim::Program::Editor) cdrom::Init();
+  if (shim::program == shim::Program::Editor) {
+    cdrom::Init();
+    // The map's fields and functions are at fixed addresses of SCE 1.5's editor.
+    if (editor_map::KnownEditor()) editor_map::Init();
+    else LOG("unexpected SU27.EXE, not the one of Su-27 Flanker SCE 1.5: its map keeps only its own controls");
+  }
   if (shim::program == shim::Program::Simulator) window::Init();
 
   // Another simulator: its code and data are left alone. The fixes that only use

@@ -59,6 +59,7 @@
     <ClCompile Include="capture.cpp" />
     <ClCompile Include="models.cpp" />
     <ClCompile Include="fine_space.cpp" />
+    <ClCompile Include="editor_map.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="shim.h" />
@@ -78,6 +79,7 @@
     <ClInclude Include="capture.h" />
     <ClInclude Include="models.h" />
     <ClInclude Include="fine_space.h" />
+    <ClInclude Include="editor_map.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="shim.def" />
