@@ -11,6 +11,7 @@
 #include "cdrom.h"
 #include "driver.h"
 #include "frame_rate.h"
+#include "joystick.h"
 #include "renderer.h"
 #include "hooks.h"
 #include "log.h"
@@ -95,6 +96,7 @@ void Start(HMODULE self) {
     renderer::Init();
     frame_rate::Init();
   }
+  joystick::Init(known);
   if (shim::program == shim::Program::Simulator) capture::Init();
   if (known && shim::program == shim::Program::Simulator) models::Init();
   hooks::Install(GetModuleHandleA(nullptr));

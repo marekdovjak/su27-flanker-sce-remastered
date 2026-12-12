@@ -20,6 +20,7 @@
 #include "gl_present.h"
 #include "iat.h"
 #include "inject.h"
+#include "joystick.h"
 #include "log.h"
 #include "renderer.h"
 #include "shim.h"
@@ -632,6 +633,7 @@ FARPROC WINAPI My_GetProcAddress(HMODULE mod, LPCSTR name) {
   GetModuleFileNameA(mod, m, MAX_PATH);
   FARPROC r = Real_GetProcAddress(mod, name);
   LOG("GetProcAddress(%s, %s) -> %p", m, Name(name, b), reinterpret_cast<void*>(r));
+  if (!IS_INTRESOURCE(name) && std::strcmp(name, "joyGetPosEx") == 0) return joystick::GetPosEx(r);
   return r;
 }
 
@@ -704,10 +706,18 @@ MMRESULT WINAPI My_waveOutWrite(HWAVEOUT out, LPWAVEHDR h, UINT size) {
   return r;
 }
 
+// Not winmm's: see joystick.h.
 REAL(joySetCapture);
 MMRESULT WINAPI My_joySetCapture(HWND hwnd, UINT id, UINT period, BOOL changed) {
-  MMRESULT r = Real_joySetCapture(hwnd, id, period, changed);
-  LOG("joySetCapture(id=%u period=%u) -> %u", id, period, r);
+  MMRESULT r = joystick::SetCapture(hwnd, id, period, changed);
+  LOG("joySetCapture(id=%u period=%u) -> %u [shim]", id, period, r);
+  return r;
+}
+
+REAL(joyReleaseCapture);
+MMRESULT WINAPI My_joyReleaseCapture(UINT id) {
+  MMRESULT r = joystick::ReleaseCapture(id);
+  LOG("joyReleaseCapture(id=%u) -> %u [shim]", id, r);
   return r;
 }
 
@@ -795,6 +805,7 @@ const Entry kHooks[] = {
     E("WINMM.dll", waveOutOpen),
     E("WINMM.dll", waveOutWrite),
     E("WINMM.dll", joySetCapture),
+    E("WINMM.dll", joyReleaseCapture),
     E("ADVAPI32.dll", RegCreateKeyExA),
     E("ADVAPI32.dll", RegSetValueExA),
 };

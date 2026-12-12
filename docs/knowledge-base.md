@@ -437,6 +437,50 @@ scene's polygons reach about 455 pixels of the game from the centre, at 8 times 
 but in a window 1440 pixels high it looks no different from 4: a pixel of the game is only 3
 pixels of the window there.
 
+### 5.19 The joystick
+
+Both programs read it the same way (editor `FUN_0041b1ac`, simulator `FUN_00402960`):
+`LoadLibrary("winmm.dll")`, `joyGetPosEx` through `GetProcAddress`, `joySetCapture(hwnd, 0, 100,
+FALSE)` only to find out whether there is a joystick, then `joyGetPosEx(0)` with the flags `0x18F`
+(X, Y, Z, R, buttons and `JOY_RETURNRAWDATA`). Neither handles the `MM_JOY*` messages a capture
+sends. With the raw data, Windows 11 gives the device's own units, not 0..65535: a joystick with
+14-bit X and Y gave 0..16383 (centre 8191), its twist (R) and slider (Z) 0..255. Everything fits
+into the game's signed 16-bit arithmetic.
+
+**"No joystick" in the editor (fixed).** Today's `joySetCapture` (`winmm.dll`) counts the captures of a
+process and never counts them down: from the third call on it fails with `MMSYSERR_NODRIVER` (6),
+even after `joyReleaseCapture`. Measured outside the game with `tools\joy.ps1 -Capture 4`: 0, 0, 6,
+6. The editor captures each time its joystick dialog opens, so the third time (after two
+calibrations, or one and a flight) it said the joystick does not exist, and then switched the
+joystick off in `su27.ini`. The simulator captures once and was not affected. The shim answers
+`joySetCapture` and `joyReleaseCapture` itself (`joystick.cpp`): the window and the number are
+checked, the joystick must answer `joyGetDevCaps` and `joyGetPos`, and winmm's capture (a timer
+that sends messages no one reads) is not made.
+
+**How the simulator turns the stick into controls** (`FUN_00411280`, every picture):
+
+- whether it flies with the joystick: byte `0x3C` of `su27.ini` (the editor's option, `0x462A28`).
+  The command line's `j` is not it.
+- `joywin.ini` (86 bytes, written by the editor's calibration, read to `0x47E930` by
+  `FUN_00411500`): byte 1 which axes (1 X, 2 Y, 4 rudder, 8 throttle), 16 words for the buttons,
+  then for X, Y and R the centre, the dead zone, the lowest and the highest raw value. The centre
+  is the mean of 16 readings, the lowest and highest are where the stick went during the
+  calibration.
+- when a flight starts, the centres are taken again from where the stick is (`FUN_004115e0`).
+- a deflection is (raw - centre) against the distance from the centre to the lowest or highest
+  value, at most 1; the control is its square, times `0x1000`, minus the keyboard trim: roll
+  `0x462A36` from X, pitch `0x462A34` from Y, rudder `0x462A38` from R. The throttle
+  (`0x462A3A`, 0..`0x1000`) goes through a table: `joywin.ini` had raw 4 -> full, 255 -> none.
+- buttons: only the lowest 4, through the table.
+
+**In flight it misbehaves (not solved yet).** The `joywin.ini` saved by the editor had X and Y 4096
+to 12288 and R 64 to 192: half the travel of that joystick, so half a stick gives a full
+deflection. Whether the calibration really ended so or the misbehaviour is something else is not
+known yet. With the stick still, the controls were 0 (roll, pitch, rudder) and the throttle
+followed the slider. The shim logs it now: `joyGetPosEx` with the raw values while they change
+(at most 5 times a second, 400 lines), and in the simulator also the `joywin.ini` values and the
+controls the flight model got from the reading before (`before: roll ... throttle ...`).
+
 ## 6. What we know about the game
 
 ### Files
@@ -470,8 +514,8 @@ day is the number at offset 8, in 1/16 s.
   or 8 (OpenGL). There is also a mode 2, never used, with the same picture as software.
 - **Models skip the table** and call the polygon function through the pointer `0x47E318`.
 - **The end of a flight** is the dialog "Do you want to return to Mission Editor?".
-- **Other things it uses:** sound with `waveOut*`, the joystick with `joySetCapture` and
-  `joywin.ini`, TCP/IP for several players (`WSOCK32`). Videos and help are started as
+- **Other things it uses:** sound with `waveOut*`, the joystick with `joySetCapture`, `joyGetPosEx`
+  and `joywin.ini` (5.19), TCP/IP for several players (`WSOCK32`). Videos and help are started as
   `mplayer` and `winhlp32` with paths on the CD (the shim turns them into `game\cd\...`).
 - **Saved games** go to `HKLM\Software\SSI\SU27\SavedGames`; Windows redirects that to the
   user's part of the registry by itself, nothing needs to be done.
@@ -527,6 +571,8 @@ These cost the most time.
   DXGI desktop duplication sees the real picture.
 - **The original's frame time is a table, not one number.** When a picture is late, the game goes
   one row down, to a slower one. All rows have to be changed.
+- **winmm's `joySetCapture` works only twice in a process** (5.19). A test of the joystick
+  dialog passes twice and fails the third time.
 - **A synchronized folder** (OneDrive and the like) may lock files while they are built. If it gets
   in the way, keep the repository, or at least `build\` and `game\`, outside it.
 
@@ -609,6 +655,13 @@ Helpers in `tools\test\` (the help is at the top of each):
 **A release:** change the version in `src\common\version.h`, then `tools\release.ps1` builds Release and
 packs `out\release\su27-flanker-sce-remastered-<version>.zip`; it goes to a GitHub release of the tag `v<version>`.
 
+`tools\joy.ps1`: what winmm says about the joysticks, with the game's flags (`-Flags 0x18F`), while
+moving (`-Watch 10`) and the capture limit (`-Capture 4`); run it with the 32-bit PowerShell
+(`C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe`). `wintest.ps1 -Joystick` (also
+`run.ps1`) flies with it; the joystick must also be on in the editor (`su27.ini`, 5.19).
+Without Ghidra, `dumpbin /disasm` of Visual Studio reads `FSIM.LBB`, `SU27.EXE` and Windows' own
+DLLs (`C:\Windows\SysWOW64\winmm.dll`).
+
 `tools\pe.py`: the header and imports of a PE file. `tools\imm.py`: where a value appears in the code of
 `FSIM.LBB`. `tools\shapes\tree2obj.py`: a model of the game as OBJ (5.17); `tools\shapes\objgroups.py`:
 keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
@@ -631,7 +684,7 @@ keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
 - a fight flown by a human, a flight longer than a few minutes
 - the whole way through the editor: start a mission, fly, come back, start another
 - the mouse in the simulator: its position is not converted to 640x480 (it does not seem to be used)
-- joystick, several players over the network
+- the joystick in flight (5.19), several players over the network
 - minimizing, Alt+Tab
 - videos and help (they need formats Windows 11 does not have)
 - "Use Microsoft DirectX" in the editor's options

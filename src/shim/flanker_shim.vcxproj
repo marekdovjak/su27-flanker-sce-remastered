@@ -49,6 +49,7 @@
     <ClCompile Include="window.cpp" />
     <ClCompile Include="gl_present.cpp" />
     <ClCompile Include="frame_rate.cpp" />
+    <ClCompile Include="joystick.cpp" />
     <ClCompile Include="glyph.cpp" />
     <ClCompile Include="config.cpp" />
     <ClCompile Include="iat.cpp" />
@@ -66,6 +67,7 @@
     <ClInclude Include="window.h" />
     <ClInclude Include="gl_present.h" />
     <ClInclude Include="frame_rate.h" />
+    <ClInclude Include="joystick.h" />
     <ClInclude Include="glyph.h" />
     <ClInclude Include="config.h" />
     <ClInclude Include="iat.h" />

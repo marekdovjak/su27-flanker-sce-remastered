@@ -22,7 +22,8 @@ param(
     [double]$KeyWait = 0.4, # seconds after each key
     [string]$Mission = "t_freef.mis",
     [string[]]$Keys = @(),
-    [int]$Shots = 0   # extra PNGs (2 s apart) after the last key
+    [int]$Shots = 0,  # extra PNGs (2 s apart) after the last key
+    [switch]$Joystick # fly with the joystick (the editor's "j"), calibrated in game\joywin.ini
 )
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -78,7 +79,7 @@ function Save-Window([IntPtr]$h, [string]$name) {
 
 $mis = if ([IO.Path]::IsPathRooted($Mission)) { $Mission } else { Join-Path $game "mission\$Mission" }
 $how = if ($mis -like "*.trk") { "p" } else { "m" }  # play the recorded flight / fly the mission
-$args = "--fsim $(if ($Gl) {'g '})s0 d0 $how`"$mis`""
+$args = "--fsim $(if ($Joystick) {'j '})$(if ($Gl) {'g '})s0 d0 $how`"$mis`""
 $began = Get-Date
 Start-Process -FilePath (Join-Path $game "Flanker.exe") -ArgumentList $args -WorkingDirectory $game
 Start-Sleep -Milliseconds ([int]($Wait * 1000))
