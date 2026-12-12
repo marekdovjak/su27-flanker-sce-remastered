@@ -463,9 +463,14 @@ that sends messages no one reads) is not made.
   The command line's `j` is not it.
 - `joywin.ini` (86 bytes, written by the editor's calibration, read to `0x47E930` by
   `FUN_00411500`): byte 1 which axes (1 X, 2 Y, 4 rudder, 8 throttle), 16 words for the buttons,
-  then for X, Y and R the centre, the dead zone, the lowest and the highest raw value. The centre
-  is the mean of 16 readings, the lowest and highest are where the stick went during the
-  calibration.
+  then for X, Y and R the centre, the dead zone (always 0: the editor subtracts the highest value
+  from itself), the lowest and the highest raw value.
+- the editor's calibration (`FUN_0040fc3f` when the dialog opens, then every tick of its timer
+  `FUN_004105f2`): the first 16 readings give the centre, so the stick must be still then. The
+  lowest and highest values start at centre - centre/2 and centre + centre/2 and only grow when
+  the stick goes past them (`FUN_00410921`; readings of 0 and above 7/3 of the centre do not
+  count). The dialog's bars are drawn against these values, so they look right even if the stick
+  never went to its ends.
 - when a flight starts, the centres are taken again from where the stick is (`FUN_004115e0`).
 - a deflection is (raw - centre) against the distance from the centre to the lowest or highest
   value, at most 1; the control is its square, times `0x1000`, minus the keyboard trim: roll
@@ -474,9 +479,10 @@ that sends messages no one reads) is not made.
 - buttons: only the lowest 4, through the table.
 
 **In flight it misbehaves (not solved yet).** The `joywin.ini` saved by the editor had X and Y 4096
-to 12288 and R 64 to 192: half the travel of that joystick, so half a stick gives a full
-deflection. Whether the calibration really ended so or the misbehaviour is something else is not
-known yet. With the stick still, the controls were 0 (roll, pitch, rudder) and the throttle
+to 12288 and R 64 to 192: exactly the starting values of the calibration around a centre of 8192
+and 128, so the stick never went to its ends while the dialog was open. With that, half the
+travel of the stick gives a full deflection (and a quarter a quarter, the curve is a square).
+Whether that is the whole misbehaviour is not known yet. With the stick still, the controls were 0 (roll, pitch, rudder) and the throttle
 followed the slider. The shim logs it now: `joyGetPosEx` with the raw values while they change
 (at most 5 times a second, 400 lines), and in the simulator also the `joywin.ini` values and the
 controls the flight model got from the reading before (`before: roll ... throttle ...`).
