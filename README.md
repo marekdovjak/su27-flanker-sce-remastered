@@ -36,6 +36,8 @@ library, and the original game is left.
 - **Widescreen:** the high-res modes show more of the world left and right, also in the cockpit.
 - **Finer 3D world:** the high-res modes place the scene 4 times finer than 640x480, so distant
   aircraft and terrain keep their exact shape; **Ctrl+F12** compares it with the original.
+- **Joystick:** the editor no longer says after a while that there is none; the hat looks
+  around and buttons 5 to 16 give the game's commands (lock, chaff, gear, ...).
 - **60 pictures per second** instead of 32. The flight itself is not faster.
 - **Sound** keeps playing.
 - **Screenshots** with **PrtScn**, as large as the window, into `Pictures\Flanker`.
