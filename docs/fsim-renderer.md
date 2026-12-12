@@ -182,6 +182,22 @@ in these tests.
   a picture was is added to the time (`0x462B7C`).
 - Old recordings (`FM10`, the demos) have only the steps of 1/16 s, between them the game
   guesses up to 20 ms ahead (`0x462B98`).
+- Each picture `FUN_004381d0` calls vtable + 0x2C (`ahead` = `0x462B98`) of every object with
+  flag 0x4000. For aircraft that is `0x407C30`: drawn matrix +0x31 and position +0x43 (ints) from
+  the simulation's +0x13 and +0x25, plus speed +0x9B (units per 1/16 s) * ahead * 16 / 1000 while
+  the game runs (`0x462BA8`). The flight model's step (vtable + 0x28, `0x407780`, 128 per second)
+  keeps the position in 1/32 unit at +0x210. Live, `0x462B98` is 0 (set only if `0x462B9C`).
+
+## Camera space (verified at runtime, 2026-12-12)
+
+- `FUN_00402d20` makes the camera's world-to-camera transform at +0x28 (pointer at +0x24) from
+  its own position and matrix at +0xA1 (`FUN_004588c0`).
+- `FUN_00427220(transform, shift)` prepares a model's or a terrain tile's transform for its
+  vertices: offset from the camera (+0x12, ints) `>> shift`, times the camera's scale; matrix and
+  offset shortened further if the offset needs more than 14 bits (the exponent at +0x69). The
+  vertices come out as shorts: `0x44B000` (3D) and `0x44ADD1`, pointers at +0x75 and +0x71.
+  Camera space is therefore in steps of `2^shift / scale` units. Terrain: `FUN_00442510`, transform
+  `0x484D10`, shift 1, 3, 5 or 7 by the tile's level.
 - The shim (`src/shim/frame_rate.cpp`, `[Display] FrameRate=60`) puts the same period into
   all levels and shows the pictures in step with the monitor. The same flight at 32, 60 and
   120 pictures per second: the same clock, speed and height after 14 s, explosions and

@@ -439,8 +439,31 @@ coarser than the projection, before it projects. Measured with a hash of the sce
 picture: in a recorded flight (`.TRK`) the scene changes only every 1/16 s (every 3 to 4 pictures
 at 60 per second, 5.13). In a live flight it changes every picture, but a slow roll on the runway
 changes it only every 3 to more than 7 pictures. The stripes of the runway then jump. A finer
-projection cannot help there; that would need the game's transformation into camera space (not
-looked into).
+projection cannot help there. Why, measured on 2026-12-12 (outside view, slow taxi, `T_FTOFF.MIS`):
+
+- **The ground is put into camera space in steps of 4 to 5 units.** The terrain's tiles
+  (`FUN_00442510`, the transform at `0x484D10`) are prepared by `FUN_00427220(transform, shift)`
+  with shift 1 for the nearest tiles (3, 5 and 7 for the farther ones). It takes the tile's offset
+  from the camera `>> shift`, multiplies it by the camera's scale (+0x1A..+0x1E, about 0.26 to 0.5)
+  and keeps a whole number: one step is 2 units / scale, i.e. 2 units up and down, about 3.8 to
+  the side and 4.6 ahead (6 to 7 cm; the game has about 63 units per metre). The vertices then come
+  out as 16-bit numbers in these units (`0x44B000`, `0x44ADD1`, through pointers at +0x75, +0x71).
+  At 2.2 m/s (2.5 units per picture) the nearest tile's offset changed by 0 or 1 step per picture,
+  irregularly; slower, once in several pictures. A point of the runway 16 m away moves by about
+  1.5 to 2 of the game's pixels at each step (4 to 6 pixels of a 1440-pixel window). In the air
+  nothing is that near, so the same steps are not seen.
+- **Positions are whole units (1.6 cm).** The player's aircraft is drawn at +0x43 (ints), copied
+  each picture from the simulation (+0x25) by its function `0x407C30` (vtable + 0x2C). The cockpit
+  (`FUN_00425534`) and the outside view (`FUN_00425aa1`) take the camera from there. At 2 m/s the
+  camera moves 1 or 2 units a picture, rounding is about a third of the step. The flight model
+  itself keeps 1/32 of a unit (+0x210).
+- **The simulation's steps of 1/128 s** (5.13): 2 of them per picture, every ~20th picture 3. A small
+  part when slow (about a tenth of the unevenness at 2 m/s), most of it at 30 m/s.
+  `0x407C30` can move the drawn position ahead by the object's speed (+0x9B, units per 1/16 s)
+  times `0x462B98` ms, but the game sets that only for recordings, and at most 20 ms.
+
+The cockpit view has the same steps, the outside view shows them best: the runway passes close
+under the camera.
 
 N is 1 to 8. 8 works too (take-off, cockpit, no overflow seen: the coordinates are 16-bit, the
 scene's polygons reach about 455 pixels of the game from the centre, at 8 times that is 3,640),
