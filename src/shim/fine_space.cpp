@@ -33,8 +33,11 @@ constexpr DWORD kTerrainVertices = 0x44ADD1;
 constexpr DWORD kModelVertices = 0x450010;  // FUN_00450010(out, vertices, count), __thiscall: the transform
 constexpr DWORD kGameVertices3 = 0x44B000;
 
-// The game keeps offsets within 14 bits; so does the shim, in finer units.
-constexpr double kLimit = 16000.0;
+// The game's clipping (0x410B6C) works in 16 bits with sums of two coordinates of
+// two vertices, e.g. (z0 - x0) - (z1 - x1): with every coordinate below 8,000 that
+// stays below 32,000. The game's own coarse coordinates were small enough; with
+// 16,000 the runway's polygon under the camera overflowed (a wrong triangle).
+constexpr double kLimit = 8000.0;
 constexpr int kFinest = -4;  // 1/16 of the game's unit
 
 // cdecl (out, matrix = transform + 0x4A, vertices, count): 4 shorts per vertex out

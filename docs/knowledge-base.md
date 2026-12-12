@@ -548,7 +548,11 @@ transform cannot be finer for a tile that size. Models have shift 0 mostly: step
 terrain's polygons (the one call at `0x42756B` in `FUN_00427530`) and of `FUN_00450010` for the
 models (both of their vertices at once): from the exact offset and matrix (+0x00, +0x12, +0x68,
 the camera's scale), in the finest unit that fits that one call: the largest coordinate below
-16,000, from 1/16 of the game's unit up, never coarser than the game's. The outcode flags are
+8,000, from 1/16 of the game's unit up, never coarser than the game's. 8,000 because the
+game's clipping (`0x410B6C`) computes in 16 bits with sums of two coordinates of two vertices,
+such as `(z0 - x0) - (z1 - x1)`; at first it was 16,000 and the runway's big polygon under the
+camera overflowed into a wrong triangle (Marek, after landing; a check of every edge counted
+such overflows while taxiing with 16,000 and none with 8,000). The outcode flags are
 those of the game's functions (z ≤ 1, x and y beyond ±z), and so is the returned AND of them.
 That every call has its own unit does not matter: the clipping and the projection after it
 (`FUN_00410ff9`, `FUN_004110ac`) compare x and y with z and divide by z, the unit cancels out.
@@ -557,8 +561,8 @@ projected mode (+0x1E = 1, `FUN_00427480`).
 
 Measured on the same taxi and take-off (both in each picture, the error of the corners' place on
 the screen against the exact one, near ones 3 to 60 m ahead, in quarter pixels of the game):
-terrain 21 on average, at most 200, now 0.33 and at most 6.8; models 1.3 and 3.3, now 0.09 and
-0.26. Marek, taxiing: it looks a lot better (2026-12-12).
+terrain 21 on average, at most 210, now 0.69 and at most 12; models 1.3 and 3.3, now 0.18 and
+0.48. Marek, taxiing: it looks a lot better (2026-12-12).
 
 The positions themselves are still whole units (1.6 cm) and change in steps of the simulation
 (1/128 s, 5.13). That is far less than before; moving the drawn position ahead between the steps,
