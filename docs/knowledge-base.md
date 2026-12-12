@@ -143,6 +143,8 @@ that is missing (a file of an older version) is added with its default value at 
 | | `SmoothCockpit` | 1 | smooth edges of the cockpit's picture in the high-res modes, see 5.11 |
 | | `FrameRate` | 60 | pictures per second, 32 to 250 (less counts as 32); 0 = the original 32 |
 | Capture | `Folder` | | where screenshots go; empty = `Pictures\Flanker` |
+| Joystick | `HatUp`, `HatRight`, `HatDown`, `HatLeft` | Num8, Num6, Num2, Num4 | the key the simulator gets while the joystick's hat points there (look around, as in 1996), see 5.19 |
+| | `Button1`..`Button16` | | the key for a button; empty = nothing (buttons 1 to 4 also do the game's own) |
 | Window | all | | last position of the window, saved by the shim when the simulator closes |
 | Debug | `AllStyles` | 0 | F12 also has grey, wireframe and flat with edges |
 | | `TraceDriver` | 0 | log what the game draws |
@@ -482,6 +484,21 @@ that sends messages no one reads) is not made.
   Caps Lock (`0x0B`, `0x0E`, `0x3A`), buttons 3 and 4 are passed on as the keys C and B
   (`FUN_00453310` with `0x2E` and `0x30`, from `0x406AD6`). The others are not read.
 
+**The hat, and other buttons as keys.** The game reads neither the hat nor more than 4 buttons:
+its flags lack `JOY_RETURNPOV`. In 1996 a hat came as combinations of the 4 buttons (the editor's
+joystick types *Flightstick Pro* and *ThrustMaster* fill the button table so), and the game turned
+them into the keypad's 4, 6, 8 and 2 (`0x406A71`): looking around, one step per key. Today's
+joysticks report the hat as an angle (POV). `[Joystick]` in `flanker.ini` gives each direction of
+the hat and each of the 16 buttons a key; by default the hat has the keypad's 8, 6, 2 and 4.
+`joystick::Poll` (from `My_PeekMessageA`, every 10 ms at most) reads joystick 0 with
+`JOY_RETURNPOV | JOY_RETURNBUTTONS` and posts `WM_KEYDOWN`/`WM_KEYUP` with the scan code to the
+window that has the keyboard focus, so only while the simulator is in front. The game takes the
+scan code from the message (`FUN_004041d0`, extended keys get `0x20` added), not the virtual key.
+A diagonal of the hat holds two keys. Held, a key repeats with the keyboard's delay and speed
+(Windows' settings), as a held key of the keyboard does; the keypad's view keys then keep turning
+the view. `Ctrl+` before a key holds Ctrl with it (the game reads Ctrl from its messages, Shift
+from `GetKeyState`, so Shift is not offered).
+
 **It misbehaved in flight: an unfinished calibration.** The `joywin.ini` saved by the editor had X
 and Y 4096 to 12288 and R 64 to 192: exactly the starting values of the calibration around a
 centre of 8192 and 128, so the stick never went to its ends while the dialog was open. With
@@ -697,7 +714,7 @@ keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
 - a fight flown by a human, a flight longer than a few minutes
 - the whole way through the editor: start a mission, fly, come back, start another
 - the mouse in the simulator: its position is not converted to 640x480 (it does not seem to be used)
-- the joystick's buttons (5.19), several players over the network
+- the joystick's hat and the keys of `[Joystick]` with a real joystick (5.19), several players over the network
 - minimizing, Alt+Tab
 - videos and help (they need formats Windows 11 does not have)
 - "Use Microsoft DirectX" in the editor's options

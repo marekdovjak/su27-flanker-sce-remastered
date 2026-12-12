@@ -27,6 +27,10 @@ struct Config {
 
   std::string captureFolder;       // [Capture] Folder: for screenshots (PrtScn), empty: Pictures\Flanker
 
+  // [Joystick] keys the simulator gets for the hat and the buttons (key names,
+  // see joystick.cpp); empty: nothing. Index: config::kJoyInputs.
+  std::string joyKeys[20];
+
   // [Window] last placement of the simulator window (client size in pixels);
   // written by the shim when the simulator closes. width 0 = not saved yet.
   int winX = 0, winY = 0, winWidth = 0, winHeight = 0;
@@ -34,6 +38,9 @@ struct Config {
 };
 
 namespace config {
+
+// The [Joystick] keys, in the order of Config::joyKeys.
+extern const char* const kJoyInputs[20];
 
 Config Load(const std::string& iniPath);
 void SaveWindow(const std::string& iniPath, const Config& c);

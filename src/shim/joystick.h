@@ -18,6 +18,10 @@ void Init(bool knownSimulator);
 MMRESULT SetCapture(HWND hwnd, UINT id, UINT period, BOOL changed);
 MMRESULT ReleaseCapture(UINT id);
 
+// The simulator's thread, often: sends the keys of [Joystick] for the hat and
+// the buttons to the window with the keyboard focus, while they are held.
+void Poll();
+
 // What GetProcAddress gives the game for joyGetPosEx: the real one, whose
 // answers go to the log while they change.
 FARPROC GetPosEx(FARPROC real);

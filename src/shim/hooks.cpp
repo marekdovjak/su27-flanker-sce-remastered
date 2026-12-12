@@ -167,6 +167,7 @@ BOOL WINAPI My_PeekMessageA(LPMSG m, HWND hwnd, UINT first, UINT last, UINT remo
   const BOOL r = Real_PeekMessageA(m, hwnd, first, last, remove);
   if (shim::program != shim::Program::Simulator) return r;
   window::Tick();
+  joystick::Poll();
   if (r && m->wParam == VK_F12 && (m->message == WM_KEYDOWN || m->message == WM_KEYUP)) {
     const bool press = m->message == WM_KEYDOWN && !(m->lParam & 0x40000000) && (remove & PM_REMOVE);  // not auto-repeat
     if (press && GetKeyState(VK_CONTROL) < 0) {  // [Display] SubPixel off and on

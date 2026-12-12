@@ -62,6 +62,35 @@ constexpr char kDefaultIni[] =
     "; Where PrtScn puts screenshots of the simulator; empty = Pictures\\Flanker.\r\n"
     "Folder=\r\n"
     "\r\n"
+    "[Joystick]\r\n"
+    "; Keys the simulator gets from the joystick's hat and buttons, as if pressed on the keyboard.\r\n"
+    "; A key: A..Z, 0..9, F1..F12, Num0..Num9, NumPlus, NumMinus, NumMultiply, NumDivide, NumDot,\r\n"
+    "; NumEnter, Space, Enter, Backspace, Tab, Esc, Up, Down, Left, Right, Home, End, PageUp,\r\n"
+    "; PageDown, Insert, Delete or a character such as - = [ ] ; ' , . / \\; Ctrl+ before it holds Ctrl.\r\n"
+    "; Empty = nothing. Held, they repeat as keyboard keys do. The hat looks around as in 1996\r\n"
+    "; (the keypad's 8 6 2 4).\r\n"
+    "HatUp=Num8\r\n"
+    "HatRight=Num6\r\n"
+    "HatDown=Num2\r\n"
+    "HatLeft=Num4\r\n"
+    "; Buttons 1 to 4 already do what Space, Backspace, C and B do (the game's own); a key here comes on top.\r\n"
+    "Button1=\r\n"
+    "Button2=\r\n"
+    "Button3=\r\n"
+    "Button4=\r\n"
+    "Button5=\r\n"
+    "Button6=\r\n"
+    "Button7=\r\n"
+    "Button8=\r\n"
+    "Button9=\r\n"
+    "Button10=\r\n"
+    "Button11=\r\n"
+    "Button12=\r\n"
+    "Button13=\r\n"
+    "Button14=\r\n"
+    "Button15=\r\n"
+    "Button16=\r\n"
+    "\r\n"
     "[Window]\r\n"
     "; Last position and size of the simulator window, saved when the simulator closes.\r\n"
     "; Width/Height 0 = the largest whole multiple of 640x480 that fits, in the middle.\r\n"
@@ -107,6 +136,26 @@ constexpr Key kKeys[] = {
     {"Display", "SubPixel", "4"},
     {"Display", "FrameRate", "60"},
     {"Capture", "Folder", ""},
+    {"Joystick", "HatUp", "Num8"},
+    {"Joystick", "HatRight", "Num6"},
+    {"Joystick", "HatDown", "Num2"},
+    {"Joystick", "HatLeft", "Num4"},
+    {"Joystick", "Button1", ""},
+    {"Joystick", "Button2", ""},
+    {"Joystick", "Button3", ""},
+    {"Joystick", "Button4", ""},
+    {"Joystick", "Button5", ""},
+    {"Joystick", "Button6", ""},
+    {"Joystick", "Button7", ""},
+    {"Joystick", "Button8", ""},
+    {"Joystick", "Button9", ""},
+    {"Joystick", "Button10", ""},
+    {"Joystick", "Button11", ""},
+    {"Joystick", "Button12", ""},
+    {"Joystick", "Button13", ""},
+    {"Joystick", "Button14", ""},
+    {"Joystick", "Button15", ""},
+    {"Joystick", "Button16", ""},
     {"Window", "X", "0"},
     {"Window", "Y", "0"},
     {"Window", "Width", "0"},
@@ -141,6 +190,10 @@ void SetInt(const std::string& ini, const char* section, const char* key, int va
 
 }  // namespace
 
+const char* const kJoyInputs[20] = {"Button1",  "Button2",  "Button3",  "Button4",  "Button5", "Button6",  "Button7",
+                                    "Button8",  "Button9",  "Button10", "Button11", "Button12", "Button13", "Button14",
+                                    "Button15", "Button16", "HatUp",    "HatRight", "HatDown",  "HatLeft"};
+
 Config Load(const std::string& iniPath) {
   if (GetFileAttributesA(iniPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
     if (FILE* f = std::fopen(iniPath.c_str(), "wb")) {
@@ -174,6 +227,7 @@ Config Load(const std::string& iniPath) {
   c.frameRate = GetInt(iniPath, "Display", "FrameRate", c.frameRate);
   c.antialiasing = GetInt(iniPath, "Display", "Antialiasing", c.antialiasing);
   c.captureFolder = GetStr(iniPath, "Capture", "Folder", "");
+  for (int i = 0; i < 20; ++i) c.joyKeys[i] = GetStr(iniPath, "Joystick", kJoyInputs[i], "");
   c.traceModels = GetBool(iniPath, "Debug", "TraceModels", false);
   c.replaceModels = GetBool(iniPath, "Debug", "ReplaceModels", false);
   c.traceDriver = GetBool(iniPath, "Debug", "TraceDriver", false);
