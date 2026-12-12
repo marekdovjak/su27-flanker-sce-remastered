@@ -144,7 +144,8 @@ that is missing (a file of an older version) is added with its default value at 
 | | `FrameRate` | 60 | pictures per second, 32 to 250 (less counts as 32); 0 = the original 32 |
 | Capture | `Folder` | | where screenshots go; empty = `Pictures\Flanker` |
 | Joystick | `HatUp`, `HatRight`, `HatDown`, `HatLeft` | Num8, Num6, Num2, Num4 | the key the simulator gets while the joystick's hat points there (look around, as in 1996), see 5.19 |
-| | `Button1`..`Button16` | | the key for a button; empty = nothing (buttons 1 to 4 also do the game's own) |
+| | `Button1`..`Button4` | | empty: the game itself fires (Space), selects a weapon (Backspace), the cannon (C), the air brake (B) |
+| | `Button5`..`Button16` | Tab, \`, Q, E, I, O, G, F, W, P, Num5, 3 | lock, next target, chaff/flares, jammer, radar, EOS, gear, flaps, wheel brakes, chute, look ahead, close combat mode |
 | Window | all | | last position of the window, saved by the shim when the simulator closes |
 | Debug | `AllStyles` | 0 | F12 also has grey, wireframe and flat with edges |
 | | `TraceDriver` | 0 | log what the game draws |
@@ -489,14 +490,21 @@ its flags lack `JOY_RETURNPOV`. In 1996 a hat came as combinations of the 4 butt
 joystick types *Flightstick Pro* and *ThrustMaster* fill the button table so), and the game turned
 them into the keypad's 4, 6, 8 and 2 (`0x406A71`): looking around, one step per key. Today's
 joysticks report the hat as an angle (POV). `[Joystick]` in `flanker.ini` gives each direction of
-the hat and each of the 16 buttons a key; by default the hat has the keypad's 8, 6, 2 and 4.
+the hat and each of the 16 buttons a key; by default the hat has the keypad's 8, 6, 2 and 4 and
+buttons 5 to 16 the commands of the Thrustmaster files that came with the game (`game\New
+missions\JOYSTICK\*.M50`, the game's keys with their meaning): Tab lock, \` next target, Q
+chaff and flares, E jammer, I radar, O EOS, G gear, F flaps, W wheel brakes, P chute, keypad 5
+straight ahead, 3 close air combat. Buttons 1 to 4 stay empty, the game has them.
 `joystick::Poll` (from `My_PeekMessageA`, every 10 ms at most) reads joystick 0 with
 `JOY_RETURNPOV | JOY_RETURNBUTTONS` and posts `WM_KEYDOWN`/`WM_KEYUP` with the scan code to the
 window that has the keyboard focus, so only while the simulator is in front. The game takes the
-scan code from the message (`FUN_004041d0`, extended keys get `0x20` added), not the virtual key.
-A diagonal of the hat holds two keys. Held, a key repeats with the keyboard's delay and speed
-(Windows' settings), as a held key of the keyboard does; the keypad's view keys then keep turning
-the view. `Ctrl+` before a key holds Ctrl with it (the game reads Ctrl from its messages, Shift
+scan code from the message (`FUN_004041d0`, extended keys get `0x20` added), not the virtual key:
+the place of the key, not its letter. The names in `[Joystick]` therefore give the scan codes of
+a US keyboard (the game's manual), whatever the layout; on a Slovak one `MapVirtualKey` would
+have swapped Y and Z. A diagonal of the hat holds two keys. The hat's keys repeat while held with
+the keyboard's delay and speed (Windows' settings), so the keypad's view keys keep turning the
+view (one step per key, measured with posted keys). Buttons do not repeat: a button held a moment
+too long would switch the gear twice. `Ctrl+` before a key holds Ctrl with it (the game reads Ctrl from its messages, Shift
 from `GetKeyState`, so Shift is not offered).
 
 **It misbehaved in flight: an unfinished calibration.** The `joywin.ini` saved by the editor had X

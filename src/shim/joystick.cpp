@@ -30,52 +30,72 @@ struct Key {
   bool Valid() const { return scan != 0; }
 };
 
+// The game takes the scan code, i.e. where the key is on the keyboard, not its
+// letter (FUN_004041d0): the keys of its manual are those of a US keyboard, the
+// same on any layout (a Slovak one has Y and Z swapped). So the names give US
+// scan codes; the virtual key goes along only for completeness.
 struct Named {
   const char* name;
   UINT vk;
-  bool extended;
+  UINT scan;  // + 0x100: extended
 };
 constexpr Named kNamed[] = {
-    {"Space", VK_SPACE, false},      {"Enter", VK_RETURN, false},     {"Backspace", VK_BACK, false},
-    {"Tab", VK_TAB, false},          {"Esc", VK_ESCAPE, false},       {"Up", VK_UP, true},
-    {"Down", VK_DOWN, true},         {"Left", VK_LEFT, true},         {"Right", VK_RIGHT, true},
-    {"Home", VK_HOME, true},         {"End", VK_END, true},           {"PageUp", VK_PRIOR, true},
-    {"PageDown", VK_NEXT, true},     {"Insert", VK_INSERT, true},     {"Delete", VK_DELETE, true},
-    {"NumPlus", VK_ADD, false},      {"NumMinus", VK_SUBTRACT, false}, {"NumMultiply", VK_MULTIPLY, false},
-    {"NumDivide", VK_DIVIDE, true},  {"NumDot", VK_DECIMAL, false},   {"NumEnter", VK_RETURN, true},
+    {"Space", VK_SPACE, 0x39},        {"Enter", VK_RETURN, 0x1C},      {"Backspace", VK_BACK, 0x0E},
+    {"Tab", VK_TAB, 0x0F},            {"Esc", VK_ESCAPE, 0x01},        {"CapsLock", VK_CAPITAL, 0x3A},
+    {"Up", VK_UP, 0x148},             {"Down", VK_DOWN, 0x150},        {"Left", VK_LEFT, 0x14B},
+    {"Right", VK_RIGHT, 0x14D},       {"Home", VK_HOME, 0x147},        {"End", VK_END, 0x14F},
+    {"PageUp", VK_PRIOR, 0x149},      {"PageDown", VK_NEXT, 0x151},    {"Insert", VK_INSERT, 0x152},
+    {"Delete", VK_DELETE, 0x153},     {"NumPlus", VK_ADD, 0x4E},       {"NumMinus", VK_SUBTRACT, 0x4A},
+    {"NumMultiply", VK_MULTIPLY, 0x37}, {"NumDivide", VK_DIVIDE, 0x135}, {"NumDot", VK_DECIMAL, 0x53},
+    {"NumEnter", VK_RETURN, 0x11C},   {"Num0", VK_NUMPAD0, 0x52},      {"Num1", VK_NUMPAD1, 0x4F},
+    {"Num2", VK_NUMPAD2, 0x50},       {"Num3", VK_NUMPAD3, 0x51},      {"Num4", VK_NUMPAD4, 0x4B},
+    {"Num5", VK_NUMPAD5, 0x4C},       {"Num6", VK_NUMPAD6, 0x4D},      {"Num7", VK_NUMPAD7, 0x47},
+    {"Num8", VK_NUMPAD8, 0x48},       {"Num9", VK_NUMPAD9, 0x49},      {"F11", VK_F11, 0x57},
+    {"F12", VK_F12, 0x58},
+    // one character: where it is on a US keyboard
+    {"`", VK_OEM_3, 0x29},  {"~", VK_OEM_3, 0x29},  {"-", VK_OEM_MINUS, 0x0C}, {"=", VK_OEM_PLUS, 0x0D},
+    {"[", VK_OEM_4, 0x1A},  {"]", VK_OEM_6, 0x1B},  {";", VK_OEM_1, 0x27},     {"'", VK_OEM_7, 0x28},
+    {"\\", VK_OEM_5, 0x2B}, {",", VK_OEM_COMMA, 0x33}, {".", VK_OEM_PERIOD, 0x34}, {"/", VK_OEM_2, 0x35},
 };
 
-// The keypad's digits have the scan codes of Home, Up, ... without "extended".
-constexpr UINT kNumScan[10] = {0x52, 0x4F, 0x50, 0x51, 0x4B, 0x4C, 0x4D, 0x47, 0x48, 0x49};
+// US scan codes of A..Z and of 1..9, 0.
+constexpr UINT kLetterScan[26] = {0x1E, 0x30, 0x2E, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32,
+                                  0x31, 0x18, 0x19, 0x10, 0x13, 0x1F, 0x14, 0x16, 0x2F, 0x11, 0x2D, 0x15, 0x2C};
 
 Key Parse(std::string text) {
   Key k;
   while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) text.pop_back();
+  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) text.erase(0, 1);
   if (_strnicmp(text.c_str(), "Ctrl+", 5) == 0) {
     k.ctrl = true;
     text.erase(0, 5);
   }
   if (text.empty()) return Key{};
+  UINT scan = 0;
   for (const Named& n : kNamed)
     if (_stricmp(text.c_str(), n.name) == 0) {
       k.vk = n.vk;
-      k.extended = n.extended;
+      scan = n.scan;
     }
-  if (!k.vk && text.size() == 4 && _strnicmp(text.c_str(), "Num", 3) == 0 && std::isdigit(static_cast<unsigned char>(text[3]))) {
-    k.vk = VK_NUMPAD0 + (text[3] - '0');
-    k.scan = kNumScan[text[3] - '0'];
-    return k;
+  const unsigned char c = static_cast<unsigned char>(text[0]);
+  if (!scan && text.size() == 1 && std::isalpha(c)) {
+    k.vk = std::toupper(c);
+    scan = kLetterScan[std::toupper(c) - 'A'];
   }
-  if (!k.vk && (text[0] == 'F' || text[0] == 'f') && text.size() > 1 && std::isdigit(static_cast<unsigned char>(text[1]))) {
+  if (!scan && text.size() == 1 && std::isdigit(c)) {
+    k.vk = c;
+    scan = c == '0' ? 0x0B : 0x02 + (c - '1');
+  }
+  if (!scan && (c == 'F' || c == 'f') && text.size() > 1 && std::isdigit(static_cast<unsigned char>(text[1]))) {
     const int n = std::atoi(text.c_str() + 1);
-    if (n >= 1 && n <= 12) k.vk = VK_F1 + n - 1;
+    if (n >= 1 && n <= 10) {
+      k.vk = VK_F1 + n - 1;
+      scan = 0x3B + n - 1;
+    }
   }
-  if (!k.vk && text.size() == 1) {
-    const SHORT v = VkKeyScanA(text[0]);
-    if (v != -1 && !(v & 0x0700)) k.vk = v & 0xFF;  // not one that needs Shift, Ctrl or Alt
-  }
-  if (!k.vk) return Key{};
-  k.scan = MapVirtualKeyA(k.vk, MAPVK_VK_TO_VSC);
+  if (!scan) return Key{};
+  k.scan = scan & 0xFF;
+  k.extended = scan > 0xFF;
   return k;
 }
 
@@ -87,7 +107,7 @@ DWORD g_lastPoll = 0;
 HWND g_target = nullptr;  // where the held keys went
 int g_pressLogs = 0;
 
-DWORD g_repeatAt[20] = {};  // when a held key repeats next, as the keyboard's do
+DWORD g_repeatAt[20] = {};  // when a held hat key repeats next, as the keyboard's do
 DWORD g_repeatDelay = 500, g_repeatPeriod = 33;
 
 void Send(HWND to, const Key& k, bool down, bool repeat = false) {
@@ -98,7 +118,7 @@ void Send(HWND to, const Key& k, bool down, bool repeat = false) {
     return;
   }
   const UINT msg = down ? WM_KEYDOWN : WM_KEYUP;
-  const UINT ctrlScan = MapVirtualKeyA(VK_CONTROL, MAPVK_VK_TO_VSC);
+  constexpr UINT ctrlScan = 0x1D;
   if (k.ctrl && down) PostMessageA(to, WM_KEYDOWN, VK_CONTROL, 1 | (static_cast<LPARAM>(ctrlScan) << 16));
   PostMessageA(to, msg, k.vk, l);
   if (k.ctrl && !down)
@@ -228,13 +248,13 @@ void Init(bool knownSimulator) {
     list += std::string(" ") + config::kJoyInputs[i] + "=" + text;
   }
   if (!g_mapping) return;
-  // held, they repeat as the keyboard's keys do (Settings: Keyboard)
+  // the hat's keys repeat while held as the keyboard's do (Settings: Keyboard)
   UINT delay = 1, speed = 31;
   SystemParametersInfoA(SPI_GETKEYBOARDDELAY, 0, &delay, 0);
   SystemParametersInfoA(SPI_GETKEYBOARDSPEED, 0, &speed, 0);
   g_repeatDelay = (delay + 1) * 250;
   g_repeatPeriod = static_cast<DWORD>(1000.0 / (2.5 + speed * 27.5 / 31));
-  LOG("joystick: keys for the hat and buttons:%s; held, they repeat after %lu ms every %lu ms", list.c_str(),
+  LOG("joystick: keys for the hat and buttons:%s; the hat's keys repeat while held, after %lu ms every %lu ms", list.c_str(),
       g_repeatDelay, g_repeatPeriod);
 }
 
@@ -263,7 +283,9 @@ void Poll() {
   for (int i = 0; i < 20; ++i) {
     if (!g_keys[i].Valid()) continue;
     if (want[i] == g_down[i]) {
-      if (g_down[i] && static_cast<LONG>(now - g_repeatAt[i]) >= 0) {
+      // Only the hat repeats, to keep turning the view; a button held a little
+      // long must not switch the gear or the flaps twice.
+      if (g_down[i] && i >= 16 && static_cast<LONG>(now - g_repeatAt[i]) >= 0) {
         Send(focus, g_keys[i], true, true);
         g_repeatAt[i] = now + g_repeatPeriod;
       }

@@ -65,31 +65,44 @@ constexpr char kDefaultIni[] =
     "[Joystick]\r\n"
     "; Keys the simulator gets from the joystick's hat and buttons, as if pressed on the keyboard.\r\n"
     "; A key: A..Z, 0..9, F1..F12, Num0..Num9, NumPlus, NumMinus, NumMultiply, NumDivide, NumDot,\r\n"
-    "; NumEnter, Space, Enter, Backspace, Tab, Esc, Up, Down, Left, Right, Home, End, PageUp,\r\n"
-    "; PageDown, Insert, Delete or a character such as - = [ ] ; ' , . / \\; Ctrl+ before it holds Ctrl.\r\n"
-    "; Empty = nothing. Held, they repeat as keyboard keys do. The hat looks around as in 1996\r\n"
-    "; (the keypad's 8 6 2 4).\r\n"
+    "; NumEnter, Space, Enter, Backspace, Tab, Esc, CapsLock, Up, Down, Left, Right, Home, End, PageUp,\r\n"
+    "; PageDown, Insert, Delete or one of ` - = [ ] ; ' \\ , . /  (where they are on a US keyboard, as\r\n"
+    "; in the game's manual, whatever the layout); Ctrl+ before it holds Ctrl. Empty = nothing.\r\n"
+    "; The hat looks around as in 1996 (the keypad's 8 6 2 4) and repeats while held.\r\n"
     "HatUp=Num8\r\n"
     "HatRight=Num6\r\n"
     "HatDown=Num2\r\n"
     "HatLeft=Num4\r\n"
-    "; Buttons 1 to 4 already do what Space, Backspace, C and B do (the game's own); a key here comes on top.\r\n"
+    "; Buttons 1 to 4 already do the game's own: fire (Space), weapon (Backspace), cannon (C),\r\n"
+    "; air brake (B) - when the editor's joystick is on; a key here would come on top.\r\n"
     "Button1=\r\n"
     "Button2=\r\n"
     "Button3=\r\n"
     "Button4=\r\n"
-    "Button5=\r\n"
-    "Button6=\r\n"
-    "Button7=\r\n"
-    "Button8=\r\n"
-    "Button9=\r\n"
-    "Button10=\r\n"
-    "Button11=\r\n"
-    "Button12=\r\n"
-    "Button13=\r\n"
-    "Button14=\r\n"
-    "Button15=\r\n"
-    "Button16=\r\n"
+    "; lock the radar on a target\r\n"
+    "Button5=Tab\r\n"
+    "; next target / waypoint\r\n"
+    "Button6=`\r\n"
+    "; chaff and flares\r\n"
+    "Button7=Q\r\n"
+    "; jammer (ECM)\r\n"
+    "Button8=E\r\n"
+    "; radar on/off\r\n"
+    "Button9=I\r\n"
+    "; optical sight (EOS) on/off\r\n"
+    "Button10=O\r\n"
+    "; landing gear\r\n"
+    "Button11=G\r\n"
+    "; flaps\r\n"
+    "Button12=F\r\n"
+    "; wheel brakes\r\n"
+    "Button13=W\r\n"
+    "; brake chute\r\n"
+    "Button14=P\r\n"
+    "; look straight ahead\r\n"
+    "Button15=Num5\r\n"
+    "; close air combat mode\r\n"
+    "Button16=3\r\n"
     "\r\n"
     "[Window]\r\n"
     "; Last position and size of the simulator window, saved when the simulator closes.\r\n"
@@ -144,18 +157,18 @@ constexpr Key kKeys[] = {
     {"Joystick", "Button2", ""},
     {"Joystick", "Button3", ""},
     {"Joystick", "Button4", ""},
-    {"Joystick", "Button5", ""},
-    {"Joystick", "Button6", ""},
-    {"Joystick", "Button7", ""},
-    {"Joystick", "Button8", ""},
-    {"Joystick", "Button9", ""},
-    {"Joystick", "Button10", ""},
-    {"Joystick", "Button11", ""},
-    {"Joystick", "Button12", ""},
-    {"Joystick", "Button13", ""},
-    {"Joystick", "Button14", ""},
-    {"Joystick", "Button15", ""},
-    {"Joystick", "Button16", ""},
+    {"Joystick", "Button5", "Tab"},
+    {"Joystick", "Button6", "`"},
+    {"Joystick", "Button7", "Q"},
+    {"Joystick", "Button8", "E"},
+    {"Joystick", "Button9", "I"},
+    {"Joystick", "Button10", "O"},
+    {"Joystick", "Button11", "G"},
+    {"Joystick", "Button12", "F"},
+    {"Joystick", "Button13", "W"},
+    {"Joystick", "Button14", "P"},
+    {"Joystick", "Button15", "Num5"},
+    {"Joystick", "Button16", "3"},
     {"Window", "X", "0"},
     {"Window", "Y", "0"},
     {"Window", "Width", "0"},
