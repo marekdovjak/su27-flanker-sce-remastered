@@ -496,7 +496,7 @@ missions\JOYSTICK\*.M50`, the game's keys with their meaning): Tab lock, \` next
 chaff and flares, E jammer, I radar, O EOS, G gear, F flaps, W wheel brakes, P chute, keypad 5
 straight ahead, 3 close air combat. Buttons 1 to 4 stay empty, the game has them.
 `joystick::Poll` (from `My_PeekMessageA`, every 10 ms at most) reads joystick 0 with
-`JOY_RETURNPOV | JOY_RETURNBUTTONS` and posts `WM_KEYDOWN`/`WM_KEYUP` with the scan code to the
+`JOY_RETURNPOV | JOY_RETURNBUTTONS | JOY_RETURNRAWDATA` and posts `WM_KEYDOWN`/`WM_KEYUP` with the scan code to the
 window that has the keyboard focus, so only while the simulator is in front. The game takes the
 scan code from the message (`FUN_004041d0`, extended keys get `0x20` added), not the virtual key:
 the place of the key, not its letter. The names in `[Joystick]` therefore give the scan codes of
@@ -609,6 +609,11 @@ These cost the most time.
   DXGI desktop duplication sees the real picture.
 - **The original's frame time is a table, not one number.** When a picture is late, the game goes
   one row down, to a slower one. All rows have to be changed.
+- **All `joyGetPosEx` calls of a process must agree on `JOY_RETURNRAWDATA`.** winmm keeps one
+  mode per joystick (`joyGetPosEx`, `0x10010263`): a call that asks for the other one unacquires
+  the DirectInput device, sets `DIPROP_CALIBRATIONMODE` and acquires it again. The shim's own
+  reading of the hat without raw data, every 10 ms, left the game's stick, rudder and throttle
+  at the centre for a whole flight (5.19).
 - **winmm's `joySetCapture` works only twice in a process** (5.19). A test of the joystick
   dialog passes twice and fails the third time.
 - **A synchronized folder** (OneDrive and the like) may lock files while they are built. If it gets

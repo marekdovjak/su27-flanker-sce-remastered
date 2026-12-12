@@ -269,7 +269,12 @@ void Poll() {
     ReleaseAll();
     return;
   }
-  JOYINFOEX ji = {sizeof(ji), JOY_RETURNPOV | JOY_RETURNBUTTONS};
+  // With JOY_RETURNRAWDATA as the game's own calls (0x18F): winmm keeps one mode
+  // per joystick and switches the DirectInput device over (unacquire, set
+  // DIPROP_CALIBRATIONMODE, acquire) whenever a call asks for the other one.
+  // Without it, the switching every few ms left the game's axes at the centre.
+  // The hat is the same in both modes.
+  JOYINFOEX ji = {sizeof(ji), JOY_RETURNPOV | JOY_RETURNBUTTONS | JOY_RETURNRAWDATA};
   if (joyGetPosEx(g_joyId, &ji) != JOYERR_NOERROR) {
     ReleaseAll();
     return;
