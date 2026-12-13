@@ -6,6 +6,10 @@ resizable window and in high resolution, **without changing a single file of the
 
 The game is not part of this repository. You need your own original CD.
 
+**Video: the original and this project side by side**
+
+[![Su-27 Flanker SCE: original vs. remastered (video on YouTube)](https://img.youtube.com/vi/RDG35umi3qE/maxresdefault.jpg)](https://youtu.be/RDG35umi3qE)
+
 ## Why
 
 The game runs from a 1997 CD, and on a computer of today it does not work properly:
