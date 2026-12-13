@@ -10,9 +10,18 @@
 #   & .\tools\re.ps1 -Script ExportGraphics.java
 #   & .\tools\re.ps1 -Gui             # open the Ghidra user interface
 #   & .\tools\re.ps1 -Query refs:00482d68-00482dc8,dec:0043af19 -QueryOut re\out\q.txt
+#   & .\tools\re.ps1 -Script Stats.java -ScriptArgs re\out\stats.txt,decompile
+#   & .\tools\re.ps1 -Script ApplyNames.java -ScriptArgs tools\ghidra_names.txt -Write
+#     -ScriptArgs replaces the default argument (the folder re\out);
+#     -Write saves the script's changes into the Ghidra project (back it up first).
+#   & .\tools\re.ps1 -Script MyScript.java -ScriptPath D:\elsewhere\scripts
+#     -ScriptPath adds another folder with Ghidra scripts (searched before tools\ghidra_scripts).
 param(
     [switch]$Import,
     [string]$Script = "",
+    [string[]]$ScriptArgs = @(),
+    [switch]$Write,
+    [string]$ScriptPath = "",
     [string[]]$Query = @(),
     [string]$QueryOut = "",
     [string]$Binary = "FSIM.LBB",
@@ -50,6 +59,11 @@ if ($Query.Count -gt 0) {
         -scriptPath (Join-Path $root "tools\ghidra_scripts") -postScript Query.java $QueryOut @Query
 }
 if ($Script) {
-    & $headless $proj Flanker -process $Binary -noanalysis -readOnly `
-        -scriptPath (Join-Path $root "tools\ghidra_scripts") -postScript $Script $out
+    if ($ScriptArgs.Count -eq 0) { $ScriptArgs = @($out) }
+    [string[]]$mode = @()
+    if (-not $Write) { $mode = @("-readOnly") }
+    $paths = Join-Path $root "tools\ghidra_scripts"
+    if ($ScriptPath) { $paths = "$([System.IO.Path]::GetFullPath($ScriptPath));$paths" }
+    & $headless $proj Flanker -process $Binary -noanalysis @mode `
+        -scriptPath "`"$paths`"" -postScript $Script @ScriptArgs
 }

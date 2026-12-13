@@ -1,0 +1,248 @@
+# Names and types for the Ghidra project of FSIM.LBB (SCE 1.5, SHA-256 bb4725ce...d01a).
+# Applied by tools/ghidra_scripts/ApplyNames.java, see its header for the format:
+#   f <address> <name | C prototype>    d <address> <type | ?> <name>
+#   l <address> <name>                  i <C prototype of an import>
+# Only addresses and our own names, no code of the game. Sources: docs/knowledge-base.md,
+# docs/fsim-renderer.md and the shim (src/shim). Prefixes: Gl_ / Sw_ the OpenGL and software
+# drivers (slot names as in src/shim/driver.cpp), g_ globals.
+
+# ---------------------------------------------------------------- imports: OpenGL 1.1 ---
+i void __stdcall glAlphaFunc(GLenum func, GLclampf ref)
+i void __stdcall glOrtho(GLdouble left, GLdouble right, GLdouble bottom, GLdouble top, GLdouble zNear, GLdouble zFar)
+i void __stdcall glPolygonMode(GLenum face, GLenum mode)
+i void __stdcall glDisable(GLenum cap)
+i void __stdcall glEnable(GLenum cap)
+i void __stdcall glViewport(GLint x, GLint y, GLsizei width, GLsizei height)
+i void __stdcall glScissor(GLint x, GLint y, GLsizei width, GLsizei height)
+i void __stdcall glRasterPos2i(GLint x, GLint y)
+i void __stdcall glRasterPos2f(GLfloat x, GLfloat y)
+i void __stdcall glRasterPos2d(GLdouble x, GLdouble y)
+i void __stdcall glBlendFunc(GLenum sfactor, GLenum dfactor)
+i GLuint __stdcall glGenLists(GLsizei range)
+i void __stdcall glNewList(GLuint list, GLenum mode)
+i void __stdcall glEndList(void)
+i void __stdcall glCallList(GLuint list)
+i void __stdcall glCallLists(GLsizei n, GLenum type, GLvoid *lists)
+i void __stdcall glListBase(GLuint base)
+i GLboolean __stdcall glIsList(GLuint list)
+i void __stdcall glDeleteLists(GLuint list, GLsizei range)
+i void __stdcall glPixelMapfv(GLenum map, GLint mapsize, GLfloat *values)
+i void __stdcall glPixelStorei(GLenum pname, GLint param)
+i void __stdcall glPixelZoom(GLfloat xfactor, GLfloat yfactor)
+i void __stdcall glDrawPixels(GLsizei width, GLsizei height, GLenum format, GLenum type, GLvoid *pixels)
+i void __stdcall glBitmap(GLsizei width, GLsizei height, GLfloat xorig, GLfloat yorig, GLfloat xmove, GLfloat ymove, GLubyte *bitmap)
+i void __stdcall glBegin(GLenum mode)
+i void __stdcall glEnd(void)
+i void __stdcall glVertex2i(GLint x, GLint y)
+i void __stdcall glVertex2s(GLshort x, GLshort y)
+i void __stdcall glVertex2sv(GLshort *v)
+i void __stdcall glRectf(GLfloat x1, GLfloat y1, GLfloat x2, GLfloat y2)
+i void __stdcall glColor4f(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha)
+i void __stdcall glColor4ub(GLubyte red, GLubyte green, GLubyte blue, GLubyte alpha)
+i void __stdcall glColor3ubv(GLubyte *v)
+i void __stdcall glPointSize(GLfloat size)
+i void __stdcall glLineWidth(GLfloat width)
+i void __stdcall glPolygonStipple(GLubyte *mask)
+i void __stdcall glShadeModel(GLenum mode)
+i void __stdcall glPushAttrib(GLbitfield mask)
+i void __stdcall glPopAttrib(void)
+i void __stdcall glPushMatrix(void)
+i void __stdcall glPopMatrix(void)
+i void __stdcall glTranslatef(GLfloat x, GLfloat y, GLfloat z)
+
+# ------------------------------------------------ imports: MSVCRT internals of VC++ 4.2 ---
+i long __cdecl ftol(void)
+i void __cdecl purecall(void)
+i void __cdecl initterm(void *begin, void *end)
+i void __cdecl __setusermatherr(void *handler)
+i char ** __cdecl __p__acmdln(void)
+i int * __cdecl __p__commode(void)
+i int * __cdecl __p__fmode(void)
+i int __cdecl __dllonexit(void *func, void *begin, void *end)
+i int __cdecl except_handler3(void *record, void *frame, void *context, void *dispatcher)
+i int __cdecl __CxxFrameHandler(void *record, void *frame, void *context, void *dispatcher)
+
+# ------------------------------------------------------------- the drivers (5.x, renderer) ---
+f 0043af19 void __cdecl SetDriver(short mode)
+f 0043d9e6 Gl_present
+f 0043e91b Gl_line
+f 0043ec1d Gl_polyline
+f 0043eea3 Gl_point
+f 00440894 Gl_callStatic
+f 0043f6fa Gl_text
+f 0043ea11 Gl_thickLine
+f 0043eb0b Gl_line2
+f 0043f421 Gl_marker
+f 0043d981 Gl_shutdown
+f 0043e63b Gl_smoothPoly
+f 0043f258 Gl_glyph
+f 0043f64b Gl_clipRect
+f 0043f740 Gl_setView
+f 0043df07 Gl_polygon
+f 0043f5b7 Gl_span
+f 0043f9f2 Gl_endListAC
+f 0043f79d Gl_textBox
+f 00440826 Gl_beginRecord
+f 0043fa43 Gl_image
+f 00440874 Gl_endRecord
+f 0043f95e Gl_beginListC4
+f 0043acf0 Sw_present
+f 0045b6dd Sw_polyline
+f 0043ad23 Sw_point
+f 0043ae55 Sw_callStatic
+f 0045b8f7 Sw_text
+f 0045b776 Sw_thickLine
+f 0043ad7a Sw_marker
+f 0043ae28 Drv_helper8C
+f 0043ade1 Sw_shutdown
+f 0043ad02 Sw_smoothPoly
+f 0045babc Sw_clipRect
+f 0043b310 Sw_setView
+f 0043add1 Sw_listNoop
+f 0045b8b5 Sw_textBox
+f 0043adf1 Sw_beginRecord
+f 0043ae01 Sw_endRecord
+f 0043b23a Drv_helperC0
+# what the software driver's pointers hold
+f 0045beb8 Sw_polygonFill
+f 0045beeb Sw_lineClipped
+f 0045bec5 Sw_symbol
+f 0045bed6 Sw_textFont
+f 0045bb6b Sw_image
+f 0045be96 Sw_getPixel
+f 0045be85 Sw_pixel
+f 0045b85b Sw_rectangle
+
+d 00482d68 pointer[24] g_driverTable
+d 0047e310 pointer g_swPixelFn
+d 0047e314 pointer g_swLineFn
+d 0047e318 pointer g_swPolygonFn
+d 0047e31c pointer g_swSymbolFn
+d 0047e320 pointer g_swTextFn
+d 0047e324 pointer g_swImageFn
+d 0047e2e8 pointer g_swGetPixelFn
+d 0047e290 byte * g_swTarget
+d 0047e298 ushort g_swStride
+d 00465084 byte * g_screenBits
+d 0047e2a2 short g_viewCentreX
+d 0047e2a4 short g_viewCentreY
+d 0047e2a6 short[4] g_clipRect
+d 0047e2ae byte g_colour
+d 0047e2af byte g_colour2
+d 0047e2b0 byte g_bitmapMode
+d 0047e2b2 byte g_fillMode
+d 0047e2b4 byte * g_pattern
+d 0047e2b8 byte * g_font
+d 00462d18 byte * g_westernFont
+d 0047e35c byte g_colourBase
+d 00464830 byte * g_colourRamps
+d 0046489c ? g_rgbTable
+d 00465654 ushort g_driverMode
+d 0047e2dc ushort g_driverFlags
+
+# ------------------------------------------------------------------- the simulation ---
+f 004381d0 SimMainLoop
+f 00436750 WaitAndPresent
+f 0040f200 StartupStep
+f 00416a60 SimAdvanceTime
+f 00407780 Aircraft_flightModelStep
+f 00407c30 Aircraft_predictDrawn
+d 004629f4 int g_startStep
+d 00462bb0 ? g_frameLevels
+d 00462bac ? g_frameLevel
+d 00462b80 ? g_nextFrameDue
+d 00462b70 ? g_simClock
+d 00462b94 ? g_simStepPart
+d 00462b7c ? g_frameLate
+d 00462b98 ? g_predictAheadMs
+d 00462b9c ? g_predictOn
+d 00462ba8 ? g_gameRunning
+
+# ---------------------------------------------------- the 3D scene, terrain, models ---
+f 004504d7 DrawScene
+f 00425534 DrawCockpitView
+f 0044e65c void __thiscall DrawModel(byte *colours, int lod)    # this = the model (src/shim/models.cpp)
+f 0044dc90 DrawModelParts
+f 00450010 void __thiscall ModelVertices(short *out, void *vertices, int count)    # this = the transform
+f 0044add1 TransformVertices2
+f 0044b000 TransformVertices3
+f 00427220 PrepareTransform
+f 00427530 DrawTerrainPolygon
+f 00442bb0 DrawTerrain
+f 00442510 TerrainTileTree
+f 0040aee9 DrawGroundDots
+f 0043d030 TerrainTile_drawItems
+f 0044ce90 TerrainTile_placeObjects
+f 00410ff9 ClipAndProject
+f 0043d130 LoadMap
+l 0042756b DrawTerrainPolygon_callTransform
+d 00462414 pointer g_currentCamera
+d 00465ea0 byte * g_modelBase
+d 00484d10 ? g_terrainTransform
+d 00465dd4 ? g_terrainLevel
+d 00463190 short g_cockpitViewX
+d 004631b4 byte g_cockpitState
+
+# ---------------------------------------------------------------- controls (5.19) ---
+f 00411280 ReadControls_joystick
+f 00411770 ReadControls_keyboard
+f 00411500 LoadJoywinIni
+f 004115e0 CentreJoystick
+d 0047e930 byte[86] g_joywin
+d 00462a34 short g_ctlPitch
+d 00462a36 short g_ctlRoll
+d 00462a38 short g_ctlRudder
+d 00462a3a short g_ctlThrottle
+d 00462a48 pointer g_controlsReader
+
+# -------------------------------- wrong names from Ghidra's Function ID (MFC, iostream) ---
+# FSIM.LBB uses neither MFC nor iostream: tiny functions matched library code by their shape.
+# Reset to Ghidra's defaults; their placeholder classes (/Demangler) are deleted after them.
+r 00401b00    # COccManager
+r 00401c20    # CNoTrackObject
+r 00404630    # Realloc (CMemFile/CHtmlStream)
+r 0040c850    # _$E31 (static initialiser? guess)
+r 0040e9b0    # CIP<IStream>
+r 0040eb50    # _CIP<IBindStatusCallback>
+r 0040eb80    # ~_Timevec
+r 00417840    # _$E31
+r 00423680    # CSize
+r 004236a0    # _Fnarray
+r 004236e0    # PAGE_INFO
+r 00423730    # CSize
+r 004239f0    # INotifyDBEvents
+r 00423a80    # IUnknown
+r 004252f0    # _$E31
+r 00426a80    # CIP<IStream>
+r 0042c120    # _$E31
+r 0043b330    # _$E31
+r 0043b39b    # _$E31
+r 0043cfb0    # _AFX_CONTROLPOS
+r 004458d0    # IOleInPlaceObject
+r 00445c50    # _$E31
+r 0044b2bf    # _$E31
+r 0044b63d    # _$E41
+r 0044c050    # IOleInPlaceObject
+r 00450090    # streambuf::setp
+r 00455900    # `scalar_deleting_destructor' (maybe right in kind: an MSVC deleting destructor; not checked)
+r 00455940    # ~logic_error
+r 00456bae    # char_traits<char>::move (an empty slot of driver mode 2)
+r 00456bd3    # char_traits<char>::move
+r 00456c4f    # char_traits<char>::move
+x /Demangler
+
+# ------------------------------------------- switch cases that were made functions (phase 1) ---
+# FindMissedFunctions took pointers of jump tables for function starts. Back into their switch.
+u 0041a84b 00419ee7
+# The switches at 0x45CBED, 0x45CD67, 0x45CEF5 are themselves in code without a function
+# (see the su27-flanker-c docs, open questions), so their cases have no parent yet.
+u 0045cbff
+u 0045cc09
+u 0045cd7f
+u 0045cd8c
+u 0045cf1e
+u 0045cf35
+
+# ------------------------------------------------------- MSVC 4.2 runtime inside the EXE ---
+f 0045d9f0 eh_vector_constructor_iterator
+f 0045da80 eh_vector_destructor_iterator
