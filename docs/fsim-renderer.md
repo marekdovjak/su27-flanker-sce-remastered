@@ -198,8 +198,8 @@ in these tests.
   vertices come out as shorts: `0x44B000` (3D) and `0x44ADD1`, pointers at +0x75 and +0x71.
   Camera space is therefore in steps of `2^shift / scale` units.
 - Terrain: `FUN_00442bb0` sets the camera's transform to `0x484D10` and goes through a tree of
-  tiles (`FUN_00442510`, level in `0x465DD4`): level 0 tiles of 2^21 units (33 km, shift 7),
-  level 2 shift 5, level 4 (2 km, shift 3), level 6 only the dots on the ground (`FUN_0040aee9`,
+  tiles (`FUN_00442510`, level in `0x465DD4`): level 0 tiles of 2^21 units (65.5 km, shift 7),
+  level 2 shift 5, level 4 (4 km, shift 3), level 6 only the dots on the ground (`FUN_0040aee9`,
   shift 1). A tile object's vtable + 0x14 (`FUN_0043d030`) draws its items: polygons through
   `FUN_00427530` (`0x4319a0`, `0x40c5a0`): `0x44ADD1` into camera space, then clipped and projected
   by `FUN_00410ff9`; `FUN_0044ce90` places the objects on the tile.

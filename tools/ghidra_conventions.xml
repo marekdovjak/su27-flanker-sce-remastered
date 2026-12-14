@@ -1,0 +1,127 @@
+<!-- Calling conventions of FSIM.LBB's hand-written assembler that the x86 processor spec lacks.
+     ApplyNames.java installs each <prototype> into the program (a specification extension) before
+     it applies tools\ghidra_names.txt. Arguments in EAX, EDX, EBX, ECX (in that order), the result
+     in EAX; the names say which registers besides EAX a routine changes:
+       __asmcall        only EAX            (ISqrt_reg, Vec3s_length_reg, Sin_reg, MulShift14_reg, ...)
+       __asmcall_dx     EAX and EDX         (Atan2_reg, MulDiv32_reg, DivFrac14L_reg, Sw_pixel_reg, ...)
+       __asmcall_dxbx   EAX, EDX and EBX    (ApproxLength3_reg)
+       __asmcall_all    EAX, EBX, ECX, EDX  (the software rasteriser: Sw_line_reg, Sw_polygonFill_reg, ...)
+       __ftol           MSVC's _ftol: its operand is the FPU's ST0 (popped), the result in EAX (EDX:EAX)
+     The export prints these names; ghidra.h of the decompilation defines them as nothing. -->
+<conventions>
+  <prototype name="__ftol" extrapop="4" stackshift="4">
+    <input>
+      <pentry minsize="1" maxsize="10" metatype="float"><register name="ST0"/></pentry>
+    </input>
+    <output>
+      <pentry minsize="1" maxsize="4"><register name="EAX"/></pentry>
+    </output>
+    <unaffected>
+      <register name="ESP"/>
+      <register name="EBP"/>
+      <register name="ESI"/>
+      <register name="EDI"/>
+      <register name="EBX"/>
+      <register name="ECX"/>
+      <register name="DF"/>
+      <register name="FS_OFFSET"/>
+    </unaffected>
+    <killedbycall>
+      <register name="EDX"/>
+    </killedbycall>
+  </prototype>
+  <prototype name="__asmcall" extrapop="4" stackshift="4">
+    <input>
+      <pentry minsize="1" maxsize="4"><register name="EAX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="EDX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="EBX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="ECX"/></pentry>
+    </input>
+    <output>
+      <pentry minsize="1" maxsize="4"><register name="EAX"/></pentry>
+    </output>
+    <unaffected>
+      <register name="ESP"/>
+      <register name="EBP"/>
+      <register name="ESI"/>
+      <register name="EDI"/>
+      <register name="EBX"/>
+      <register name="ECX"/>
+      <register name="EDX"/>
+      <register name="DF"/>
+      <register name="FS_OFFSET"/>
+    </unaffected>
+  </prototype>
+  <prototype name="__asmcall_dx" extrapop="4" stackshift="4">
+    <input>
+      <pentry minsize="1" maxsize="4"><register name="EAX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="EDX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="EBX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="ECX"/></pentry>
+    </input>
+    <output>
+      <pentry minsize="1" maxsize="4"><register name="EAX"/></pentry>
+    </output>
+    <unaffected>
+      <register name="ESP"/>
+      <register name="EBP"/>
+      <register name="ESI"/>
+      <register name="EDI"/>
+      <register name="EBX"/>
+      <register name="ECX"/>
+      <register name="DF"/>
+      <register name="FS_OFFSET"/>
+    </unaffected>
+    <killedbycall>
+      <register name="EDX"/>
+    </killedbycall>
+  </prototype>
+  <prototype name="__asmcall_dxbx" extrapop="4" stackshift="4">
+    <input>
+      <pentry minsize="1" maxsize="4"><register name="EAX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="EDX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="EBX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="ECX"/></pentry>
+    </input>
+    <output>
+      <pentry minsize="1" maxsize="4"><register name="EAX"/></pentry>
+    </output>
+    <unaffected>
+      <register name="ESP"/>
+      <register name="EBP"/>
+      <register name="ESI"/>
+      <register name="EDI"/>
+      <register name="ECX"/>
+      <register name="DF"/>
+      <register name="FS_OFFSET"/>
+    </unaffected>
+    <killedbycall>
+      <register name="EDX"/>
+      <register name="EBX"/>
+    </killedbycall>
+  </prototype>
+  <prototype name="__asmcall_all" extrapop="4" stackshift="4">
+    <input>
+      <pentry minsize="1" maxsize="4"><register name="EAX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="EDX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="EBX"/></pentry>
+      <pentry minsize="1" maxsize="4"><register name="ECX"/></pentry>
+    </input>
+    <output>
+      <pentry minsize="1" maxsize="4"><register name="EAX"/></pentry>
+    </output>
+    <unaffected>
+      <register name="ESP"/>
+      <register name="EBP"/>
+      <register name="ESI"/>
+      <register name="EDI"/>
+      <register name="DF"/>
+      <register name="FS_OFFSET"/>
+    </unaffected>
+    <killedbycall>
+      <register name="ECX"/>
+      <register name="EDX"/>
+      <register name="EBX"/>
+    </killedbycall>
+  </prototype>
+</conventions>

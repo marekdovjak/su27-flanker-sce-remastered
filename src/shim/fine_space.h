@@ -6,7 +6,7 @@
 // 2^shift game units divided by the camera's scale (FUN_00427220 prepares the
 // transform, 0x44ADD1 and 0x44B000 apply it). A terrain tile is up to kilometres
 // wide, so its unit is coarse: the tile under the runway has 8 units / scale,
-// 15 to 30 units of the game (25 to 50 cm), and the offset from the camera is
+// 15 to 30 units of the game (0.5 to 1 m), and the offset from the camera is
 // rounded to that, so the runway moves in such steps while taxiing.
 //
 // In the high-res renderers the shim does this transformation itself for the

@@ -64,7 +64,7 @@ You need your own Flanker 2.5 CD. Game data, ours or Flanker 2.5's, never goes i
 | `Obj`, `GearObj` | ours; the second one with the landing gear down (optional) |
 | `Gear` | parts of the game's model that it draws only with the gear down: when one is drawn, `GearObj` is used |
 | `Keep` | parts of the game's model that are still drawn (weapons) |
-| `Scale` | game units per unit of the OBJ; the game has about 63 per metre |
+| `Scale` | game units per unit of the OBJ; the game's models have about 63 per metre (the world is 32 per metre: the models are twice their real size) |
 | `Axes` | which axis of the OBJ is the game's x (nose), y (up), z (right wing), e.g. `-z,y,x` |
 | `Offset` | moves ours, in game units |
 
@@ -101,7 +101,8 @@ detailed.
   - b = half height (+0x22) · scale y (+0x1C) / scale z
   - cx, cy: `0x47E2A2`, `0x47E2A4`
 - **The model's axes:** x nose, y up, z right wing, right-handed. That is the same as Flanker 2.5.
-  About 63 units per metre: span ±463, the 2.5 model ±7.35 m.
+  About 63 units per metre: span ±463, the 2.5 model ±7.35 m. The world itself is 32 units per
+  metre (measured against the HUD, 2026-12-13), so the game's models are about twice their real size.
 - **Signature**, used to recognise a model: `r<radius>_v<vertices>_s<shift>`.
   `[Debug] TraceModels=1` logs every tree as it is drawn, every 3 s, and writes each model's
   vertices to `game\models\dump\<signature>.obj`.

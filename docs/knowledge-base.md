@@ -548,10 +548,10 @@ into camera space as a 16-bit number before it projects. `FUN_00427220(transform
 that: the model's or tile's offset from the camera (+0x12, ints) `>> shift`, times the camera's
 scale (+0x1A..+0x1E: the view is x = ±z, y = ±z there, 0.26 to 0.53), rounded; the unit is then
 `2^shift / scale` units of the game. The vertex functions `0x44ADD1` (2 coordinates) and `0x44B000`
-(3) apply it. The terrain is a tree of tiles of 33 km down to 2 km (`FUN_00442bb0`,
+(3) apply it. The terrain is a tree of tiles of 65.5 km down to 4 km (`FUN_00442bb0`,
 `FUN_00442510`, the transform `0x484D10`, shift 7, 5, 3; shift 1 is only the dots on the ground,
-`FUN_0040aee9`). The runway lies in a tile of 2 km with shift 3: steps of 15 to 30 units of the
-game (25 to 50 cm), and the whole runway jumps by one when the camera has gone that far. A 16-bit
+`FUN_0040aee9`). The runway lies in a tile of 4 km with shift 3: steps of 15 to 30 units of the
+game (0.5 to 1 m), and the whole runway jumps by one when the camera has gone that far. A 16-bit
 transform cannot be finer for a tile that size. Models have shift 0 mostly: steps of 2 to 4 units.
 
 **What the shim does.** It computes the vertices itself, in place of `0x44ADD1` for the
@@ -574,7 +574,8 @@ the screen against the exact one, near ones 3 to 60 m ahead, in quarter pixels o
 terrain 21 on average, at most 210, now 0.69 and at most 12; models 1.3 and 3.3, now 0.18 and
 0.48. Marek, taxiing: it looks a lot better (2026-12-12).
 
-The positions themselves are still whole units (1.6 cm) and change in steps of the simulation
+The positions themselves are still whole units (3.1 cm: 32 units per metre, measured against
+the HUD 2026-12-13; the altitude is `pos.y >> 5` metres) and change in steps of the simulation
 (1/128 s, 5.13). That is far less than before; moving the drawn position ahead between the steps,
 as recordings do (`0x407C30`, `0x462B98`, at most 20 ms there), is not done.
 
@@ -817,7 +818,7 @@ keeps or drops groups of an OBJ. `tools\f25\`: Flanker 2.5
   instruments on it sharp, but the numbers on the dials and the labels are part of the picture.
 - **Corners of the scene's polygons lie on a grid 4 times finer than 640x480** (5.18); the
   cockpit and everything 2D on whole pixels, because that is what the game sends.
-- **Positions are still whole units of the game (1.6 cm)** and the simulation goes in steps of
+- **Positions are still whole units of the game (3.1 cm)** and the simulation goes in steps of
   1/128 s (5.20); the drawn position could be moved ahead between them as in recordings.
 - **The original modes and the map are 4:3.** Only the high-res modes are wide (5.15).
 - **Distant roads** are continuous in the high-res modes, the original shows them dotted.
