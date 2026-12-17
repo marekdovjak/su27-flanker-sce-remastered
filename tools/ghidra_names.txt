@@ -2848,3 +2848,497 @@ d 00481348 Bar g_bar463824    # 0x463824 0..0x222, at (-1,535) 7 x 35 (0x463824 
 v 0042535b -0x8 CockpitItem ** item
 v 00425534 -0x8 CockpitItem ** item
 v 00425534 -0x20 CockpitItem ** shown
+
+# ------------------------- iteration 45 (su27-flanker-nostalgia): the platform's globals src\ used by Ghidra's names ---
+d 004623d8 ? g_messageBoxDefaultCaption    # char*: the message boxes' default caption ("Flanker", set by winMain)
+d 004623fc ? g_joyGetPosExName    # "joyGetPosEx": the winmm function looked up by Joystick::init
+d 00462408 ? g_winmmDllName    # "winmm.dll": the library Joystick::init loads
+d 00462418 ? g_nearestColourCount    # how many of the game's colours NearestColour looks at
+d 00462c92 ? g_sceneSlotCameraFlag40    # scene global slot 5: 0x1E while the camera's flag 0x40 is set, else 0
+d 00462c94 ? g_sceneSlotCameraFlag80    # scene global slot 6: 0x1F while the camera's flag 0x80 is set, else 0
+d 00462d54 ? g_crashBoxText    # the crash box's text ("Flight module has performed an illegal ...")
+d 00462d94 ? g_crashBoxCaption    # the crash box's caption ("Crash!")
+d 00463284 ? g_cockpitDawnStart    # time of day (s) the cockpit's dawn starts (dark)
+d 00463288 ? g_cockpitDawnEnd    # time of day (s) the cockpit's dawn ends (full brightness)
+d 0046328c ? g_cockpitDuskStart    # time of day (s) the cockpit's dusk starts (full brightness)
+d 00463290 ? g_cockpitDuskEnd    # time of day (s) the cockpit's dusk ends (dark)
+d 00463294 ? g_cockpitBrightness    # the cockpit's brightness (0x4000 full; bits 0x7F00 only)
+d 00463298 ? g_keptColourCount    # how many of the cockpit's kept colours count now
+d 004632a0 ? g_keptColours    # the cockpit colours that keep their index (r, g, b, index; 16 B each)
+d 00463310 ? g_cockpitBrightnessHeld    # set: the cockpit's brightness is not updated
+d 00463d10 ? g_paletteLastGlare    # the glare the time-of-day palette was last made with
+d 00463d14 ? g_paletteLastFade    # the fade the time-of-day palette was last made with
+d 00463d18 ? g_timeOfDayCountdown    # UpdateSunNow calls until the next UpdateTimeOfDay (8 each time)
+d 00463d24 ? g_fixedPaletteOn    # the fixed palette (map, clock) is on
+d 00463d28 ? g_timeFlagsCountdown    # UpdateTimeOfDay calls until the camera flags' update (4; reset to -1)
+d 00463d30 ? g_timeKeyFiles    # the time-of-day keyframes: time and file name (16 B each)
+d 00463e60 ? g_timeFlagWindows    # the time windows of the camera's flags (TimeOfDay_flags)
+d 004647e0 ? g_identityRamps    # the identity ramp table (ramps not scaled while g_colourRamps is it)
+d 00464838 ? g_defaultBrightnesses    # brightness (0x4000 full) of a colour word without brightness bits
+d 00464858 ? g_defaultRamps    # ramp of a colour word without brightness bits, by its low 4 bits
+d 00464870 ? g_gameLogPalette    # the game palette's LOGPALETTE (version, 256 entries at 0x464874)
+d 00464c78 ? g_clearLogPalette    # the LOGPALETTE ClearSystemPalette makes (256 entries)
+d 0046508c ? g_screenDib    # the screen DIB (HBITMAP)
+d 0047bb60 ? g_stampBitmap    # 10 bytes 0xFF, then a 104x72 8-bit .BMP file (Drv_helperC0's stamp)
+d 0047e380 ? g_gameColours    # the game's 236 colours (RGB), Windows' palette entries 10..245
+d 0047e560 ? g_dayColours    # the time-of-day colours (0xE4 bytes, from colour 160's red)
+d 004820e8 ? g_timeKeyBefore    # the time-of-day keyframe before now
+d 004821e0 ? g_timeKeyAfter    # the time-of-day keyframe after now
+d 00482968 ? g_screenDibColours    # the screen DIB's 256 colours (RGBQUAD, after its header)
+d 0046241c ? g_keyQueueRead    # the key queue's read pointer
+d 00462420 ? g_keyQueueWrite    # the key queue's write pointer
+d 00462428 ? g_playerAircraftReady    # 1 once the player's aircraft is initialised (PlayerAircraft::init)
+d 004629e4 ? g_startupPictureState    # the startup picture: 0 none, 1 shown, 2 to be dissolved
+d 004629e8 ? g_startupPictureFrames    # calls the startup picture stays (ShowStartupPicture's 2nd argument)
+d 004629f8 ? g_startupPictureFileName    # "su27.pcx": the startup picture
+d 00462a28 ? g_flyWithJoystick    # the editor's option "fly with the joystick" (LoadSettings)
+d 00462a42 ? g_heldControlKeys    # the stick, throttle and rudder keys held (bits; HandleKey)
+d 00462a43 ? g_heldTrimKeys    # the trim keys held (Ctrl: 1/2 roll, 4/8 pitch, 0x10/0x20 rudder)
+d 00462a44 ? g_throttleCopyA    # a copy of g_ctlThrottle (written with it, read by nothing known)
+d 00462a46 ? g_throttleCopyB    # another copy of g_ctlThrottle (written with it, read by nothing known)
+d 00462a4c ? g_keyPitchStep    # the keyboard's pitch step (8 on release, grows up to 0xFA)
+d 00462a50 ? g_keyPitchAcceleration    # the growth of the keyboard's pitch step per step
+d 00462a54 ? g_lastJoystickButtons    # the joystick buttons' bits last read (readJoystickControls)
+d 00462a58 ? g_lastCopiedButtons    # g_ctlButtons as last copied into g_ctlKeys (updateTrims)
+d 00462a5c ? g_joywinIniFileName    # "joywin.ini": the joystick settings file (Input::loadJoywin)
+d 00462b10 ? g_engineSoundPitchTable    # rpm -> pitch pairs (6 points, 0x4000 = the recording's pitch)
+d 00462b28 ? g_engineSoundVolumeTable    # mean rpm -> volume pairs (5 points, 0x4000 = gain 1)
+d 00462b3c ? g_engineSoundLastRpm    # the mean rpm the engine's sound was last made for (-1 in .data)
+d 00462ba4 ? g_fastTimeStepMs    # ms added a frame in fast time (kept so a frame takes about 1 s)
+d 00462c8a ? g_sceneBlinkSlots    # scene global slots 1..7: the blink clocks of the lamps and the HUD
+d 00462cc8 ? g_soundFileName    # "snd00.snd": the recordings' file name in fs.lbb (digits patched)
+d 00462ccb ? g_soundFileNameTens    # the tens digit of g_soundFileName
+d 00462ccc ? g_soundFileNameUnits    # the units digit of g_soundFileName and its tail ("0.snd")
+d 00462cd4 ? g_soundLastBuffer    # the buffer the last sound update filled (not filled twice)
+d 00462cd8 ? g_soundQueuedCount    # the voices in the sound queue
+d 00462ce0 ? g_engineSoundSource    # the engine's recording as loaded (the resampling's source)
+d 00462ce4 ? g_engineSoundSize    # the size of g_engineSoundSource
+d 00462cec ? g_soundQueuedBits    # bit n: sound n queued since the last buffer was filled
+d 00462cf0 ? g_soundQueueHead    # the sound queue's head (a voice's next is at +0)
+d 00462cf4 ? g_soundSilentBuffers    # buffers left silent at the start (4 in .data)
+d 00462cf8 ? g_soundDriverFileName    # "drv\sbp.drv": the sound driver Sound::init opens
+d 00462d1c ? g_flightLoadStep    # loading step: 0 libraries, 1 flight files, 2 cockpit+scene, 3 done
+d 00462d24 ? g_runningBeforePause    # g_gameRunning when the game was paused (dword written, word read)
+d 00462d28 ? g_settingsFileName    # "su27.ini": the settings file (Startup::loadSettings)
+d 00462d34 ? g_westernFontFileName    # "fint8x16.fnt": the western font's file
+d 00462d44 ? g_fsLibraryFileName    # "fs.lbb": the flight sim's library file
+d 00462d4c ? g_mapLibraryFileName    # "map.lbb": the map's library file
+d 00462da4 ? g_commandLineWords    # the command line's words (char **, ParseCommandLine)
+d 00463364 ? g_fatalErrorCaption    # pointer to "Error": the fatal error's caption
+d 0046336c ? g_errorLogNewline    # "\n": written after each error log line
+d 00463370 ? g_errorLogFileName    # "error.log": the error log's file
+d 0046337c ? g_errorLogOpenMode    # "a": the error log's fopen mode
+d 00463380 ? g_fatalCodeFormat    # "%d": an unknown fatal error code's format
+d 00463720 ? g_windowClassName    # "Flanker": the window class and the frame window's title
+d 00463734 ? g_topWindow    # the frame window again (minimised by Alt+B, maximised on focus)
+d 00463740 ? g_modalDialogOpen    # 1 while a modal dialog of the game (the end-flight dialog) is open
+d 00463744 ? g_displayMode640Set    # RestoreDisplayMode changed the display to 640x480
+d 00463748 ? g_displayMode16Set    # RestoreDisplayMode changed the display to 16 bits
+d 0046374c ? g_cursorShown    # the cursor's state as ShowCursor was last told
+d 00463750 ? g_editorWindowTitle    # "Flanker Sleeping": the editor window's title (FindWindowA)
+d 00463764 ? g_gameWindowTitle    # "SU27": the game (child) window's title
+d 004638c8 ? g_smokeTrailOffsetA    # the first smoke trail's offset on the player's aircraft (Vec3s)
+d 004638d0 ? g_smokeTrailOffsetB    # the second smoke trail's offset on the player's aircraft (Vec3s)
+d 00464170 ? g_takeControlQuestion    # "Do you want to take control?" (Flight::askTakeControl)
+d 00464458 ? g_debriefTempFileName    # "debrf.tmp": the debriefing's temporary file (Flight::open)
+d 00464588 ? g_soundNoDriverName    # an empty string: Sound_open's argument (not read)
+d 00464590 ? g_fatalMessageCount    # the number of fatal error messages (7)
+d 00464598 ? g_fatalMessages    # the fatal error messages' formats, by code
+d 004645f8 ? g_objectsFinishedCount    # objects marked dead this step (removed at the step's end)
+d 00464600 ? g_savedGamesRegistryKey    # "Software\SSI\SU27\SavedGames": the saved games' registry key
+d 004647cc ? g_waveOutMemory    # the wave-out buffers' memory (GlobalAlloc handle)
+d 004647d0 ? g_waveOutBuffers    # the wave-out buffers' memory, locked
+d 004647d4 ? g_waveOutCurrentBuffer    # the wave-out buffer being played
+d 004647d8 ? g_waveOutBuffersCopy    # the wave-out buffers' memory again (read by nothing else)
+d 004647dc ? g_soundBufferSize    # a sound buffer's size (0x1000 in .data, written by nothing)
+d 00464868 ? g_gamePalette    # the game's Windows palette (HPALETTE)
+d 00465090 ? g_framesWithSpareTime    # frames in a row with more than `spare` ms left
+d 00465098 ? g_neverEndFlight    # not 0: a frame never ends the flight (never written; a debug switch) (guess)
+d 004650c4 ? g_trackLastLookAzimuth    # the look direction's azimuth last recorded into the track
+d 004650c6 ? g_trackLastLookElevation    # the look direction's elevation last recorded into the track
+d 004650c8 ? g_trackPlayLookAzimuth    # the look direction's azimuth last read from the played track
+d 004650ca ? g_trackPlayLookElevation    # the look direction's elevation last read from the played track
+d 004650d9 ? g_trackRecordFlags    # the flags byte of the track record being written (g_trackRecord+1)
+d 004650da ? g_trackRecordData    # the data of the track record being written (g_trackRecord+2)
+d 004654dc ? g_trackPlayViewMods    # the view modifiers the viewer holds while a track plays
+d 004654e4 ? g_fmStepsDue    # flight-model steps due before the next 1/16 s step
+d 004654e8 ? g_fmStepsLeft    # flight-model steps of the current step still to run
+d 0047baa8 ? g_radioTexts    # pointer to the radio's texts by message (char **)
+d 0047baac ? g_displayOptions    # display option bits (8 controls' indicator, 0x40 hides it)
+d 0047e8d8 ? g_engineFireTemperature    # temperature above which a stopped engine's fire lamp lights (0x337)
+d 0047e8e0 ? g_keyQueue    # the key queue: a ring of 64 bytes (to 0x47E920)
+d 0047e920 ? g_keyQueueEnd    # the end of the key queue's ring
+d 00481950 ? g_debugPrintBuffer    # DebugPrintf's buffer (vsprintf, then OutputDebugStringA)
+d 00481b50 ? g_hInstanceCopy    # a copy of the instance handle (createWindows; no reader known)
+d 00482388 ? g_missionPath    # the mission's or track's file with its path
+d 004828b0 ? g_waveOutPosition    # the position nextBuffer asks for (MMTIME, samples; read by nothing)
+d 004828c0 ? g_waveOutHeaders    # the four wave-out buffers' headers (WAVEHDR)
+d 00482940 ? g_screenDibInfo    # the screen DIB's BITMAPINFO (header; the colours at 0x482968)
+d 0051aea4 ? g_drawPoolInitCall    # the InitCall whose constructor runs AllocDrawPool
+
+# ------------------------- iteration 45 (su27-flanker-nostalgia): the cockpit's and the fire control's globals ---
+d 004628b0 ? g_bombsLastCanFire    # aimBombsRadar's canFire of the last step
+d 004638f8 ? g_playerRadarKind    # the player's radar kind (1); & 0xF goes with the lock message
+d 004638fa ? g_radarSearchRange    # the search's RadarRange limit, 0x493E00 (150 km in 1/32 m)
+d 004638fe ? g_radarTrackRange    # the track's RadarRange limit, 0x41EB00 (135 km in 1/32 m)
+d 00463902 ? g_radarSearchHalfWidth    # the search zone's azimuth half width, 0xAAA (15 deg)
+d 00463904 ? g_radarSearchHalfHeight    # search zone's elevation limit 0xAAA (15 deg), also the track's
+d 00463906 ? g_sensorScanHalfHeight    # EOS zone's and radar scan bar's elevation half height, 0x1C7 (2.5 deg)
+d 00463908 ? g_radarSearchInterval    # steps between two radar searches (0x50)
+d 0046390c ? g_closeCombatRange    # the close combat lock's farthest distance, 0x75300 (15 km)
+d 00463910 ? g_closeCombatHalfWidth    # the БВБ cone's azimuth half width (0x238)
+d 00463912 ? g_closeCombatTop    # the БВБ cone's top elevation (0x238); aimBombs' upper bound too
+d 00463914 ? g_closeCombatBottom    # the БВБ cone's bottom elevation (-0x1C7); aimBombs' lower bound too
+d 00463916 ? g_closeCombatScanInterval    # steps between two close combat scans (0x20)
+d 0046391a ? g_helmetLockCone    # ШЛЕМ: the object's farthest angle off the pilot's look (0x88)
+d 0046391c ? g_helmetLookLimit    # ШЛЕМ: the farthest the pilot's look counts, 0x8E3 (12.5 deg)
+d 0046391e ? g_groundRadarHalfWidth    # the ground radar's cursor and scope half width across, 0xAAA
+d 00463920 ? g_groundRadarHalfHeight    # the ground radar's cursor and scope half height up, 0xAAA
+d 00463922 ? g_radarContactLimit    # how many of the ten contacts the radar uses (10)
+d 004820dc ? g_fireControlExited    # g_fireControl's static exit guard bit (MSVC 4.2)
+d 004820e4 ? g_rwrContactsExited    # the RWR contacts' static exit guard bit (MSVC 4.2)
+d 00462968 ? g_hudFileName    # "hsu27hud.dat", the HUD's file
+d 00462978 ? g_hudHeadingFormat    # "%2.2d", the heading tape's label
+d 00462980 ? g_hudRouteSpeedFormat    # "%4d", the route's wanted speed (km/h)
+d 00462984 ? g_hudRouteAltitudeFormat    # "%4d", the route's wanted altitude (m)
+d 00462988 ? g_hudSpeedFormat    # "%4d", the speed (km/h)
+d 0046298c ? g_hudHeightFormat    # "%3dp", the height above the ground below 600 m
+d 00462994 ? g_hudAltitudeFormat    # "%4d", the altitude (m)
+d 00462998 ? g_hudSensorLetter    # 0x80, "А" in the HUD font: a sensor on
+d 0046299c ? g_hudRadarSearchLetter    # 0x88, "И" in the HUD font: the radar searches
+d 004629a0 ? g_hudEosSearchLetter    # 0x92, "Т" in the HUD font: the EOS searches
+d 004629a4 ? g_hudLetterS    # 0x91, "С" in the HUD font: g_hudSymbols 0x800 (meaning unknown)
+d 004629a8 ? g_hudLaunchBlinkText    # "ПР" in the HUD font, blinking while the weapon can fire
+d 004629ac ? g_hudLaunchText    # "ПР" in the HUD font: launch allowed
+d 004629b0 ? g_hudBreakAwayText    # "ОТВ" in the HUD font: break away
+d 004629b4 ? g_hudPitchFormat    # "%2d", the pitch line's degrees
+d 004629b8 ? g_hudRangeScaleFormat    # "%3d", the range scale's km
+d 004629bc ? g_hudTargetSpeedFormat    # "%4d", the locked target's speed (km/h)
+d 004629c0 ? g_hudTargetAltitudeFormat    # "%3d0", the locked target's altitude (10 m)
+d 004629c8 ? g_hudFlightTimeFormat    # "%2d.%d", the time of flight readout (s)
+d 004629d0 ? g_hudWaypointDistanceFormat    # "%3d.%1d", the distance to the waypoint (km)
+d 004629d8 ? g_hudGunRoundsFormat    # "%3d", the gun's rounds
+d 004629dc ? g_hudStationRoundsFormat    # "%2d %s", the selected weapon's count and label
+d 00462cb0 ? g_compassFileName    # "heye.dat", the standby compass's card
+d 0046304c ? g_radarScreenColour    # the radar screen's colour of the frame's texts and the map's symbols
+d 00463050 ? g_radarRouteColour    # the radar screen's colour of the route's lines
+d 00463058 ? g_aoaNeedleScale    # the AoA needle's table of (value, angle) pairs
+d 00463080 ? g_gNeedleScale    # the g-meter's needles' table of (value, angle) pairs
+d 004630d0 ? g_engineTempNeedleScale    # the two engine temperature needles' table of (value, angle) pairs
+d 004630f8 ? g_rpmNeedleScale    # the two rpm needles' table of (value, angle) pairs
+d 00463110 ? g_radarAltimeterScale    # the radar altimeter needle's table of (value, angle) pairs
+d 00463140 ? g_airspeedNeedleScale    # the airspeed needle's table of (value, angle) pairs
+d 00463184 ? g_hudAngleScaleX    # HUD pixels across for 0x472 angle units (6.25 deg)
+d 00463188 ? g_hudAngleScaleY    # HUD pixels up for 0x472 angle units (6.25 deg)
+d 0046318c ? g_hudColour    # the HUD's colour (the helmet sight uses the next one)
+d 004631e0 ? g_cockpitPictureFileName    # "sw00.img", the cockpit pictures' name; its digits count up
+d 004631e2 ? g_cockpitPictureNameTens    # the tens digit of the cockpit picture's name ("sw00.img" + 2)
+d 004631e3 ? g_cockpitPictureNameOnes    # the ones digit and ".img" of the picture's name; '3' with mirrors
+d 00463314 ? g_decoysTextFormat    # "%2d", the decoys left text
+d 00463318 ? g_rangeTextFormat    # "%3d", the range text (fuel >> 11)
+d 0046331c ? g_mirror1FileName    # "mirror1.bin", the first mirror's file
+d 00463328 ? g_mirror2FileName    # "mirror2.bin", the second mirror's file
+d 00463334 ? g_mirror3FileName    # "mirror3.bin", the third mirror's file
+d 00463340 ? g_sunPictureFileName    # "sun.img", the sun's picture
+d 00463348 ? g_hrdistFileName    # "hrdist.dat", the HUD's range marks around the target
+d 00463770 ? g_adiSlipBallGlyph    # the ADI's slip ball glyph
+d 00463788 ? g_adiScaleGlyph    # the ADI's fixed glyph, the scale around the aircraft symbol
+d 0046379c ? g_adiBankDirectorPoint    # one point (0, length) turned by the bank error: the bank director
+d 004637a0 ? g_adiSymbolPoints    # the ADI aircraft symbol's ten points, turned by the bank
+d 004637c8 ? g_adiSymbolLines    # the ADI aircraft symbol's eight lines as pairs of point indices
+d 00463804 ? g_adiTapePicture    # the ADI's tape picture htan.img (kept by Adi_load)
+d 0046380c ? g_adiTapeFileName    # "htan.img", the ADI's tape picture
+d 00463b84 ? g_gearContactHeight    # the height (1/32 m) the flight model holds the aircraft at on ground
+d 004645b8 ? g_hsiFileName    # "hkurs.dat", the HSI's file
+d 004645c4 ? g_hsiDistanceFormat    # "%3d", the HSI's distance
+d 004645d4 ? g_mirrorSavedPlayerKind    # the player's kind kept while a mirror hides the own model
+d 00464760 ? g_tvPalettes    # the TV picture's palettes for the radar camera's scene
+d 00464778 ? g_scopePalettes    # the ground radar scope's palettes for the radar camera's scene
+d 00464834 ? g_rampBrightness    # each colour ramp's brightness (<< 6 a 0x4000 scale)
+d 004655a1 ? g_mirrorSceneEntryId    # scene table entry's id (0xBA) a mirror sets to 0xFF near home (guess)
+d 004655a8 ? g_mirrorSceneEntryNextId    # next entry's id (0xBB); a mirror restores 0x4655A1 to it - 1 (guess)
+d 0046565c ? g_radarScreenLockedIndex    # the locked target's entry in the radar screen's contacts
+d 00465660 ? g_scopeDistances    # per ground step (0..3) the scope camera's distance
+d 00465668 ? g_scopeFrameFlags    # per ground step (0..3) the radar screen frame's flags
+d 00465670 ? g_radarScaleFormat    # "%d", the radar screen's scale (1 << g_radarZoom)
+d 00465674 ? g_radarCornerNumberFormat    # "%d", the number in the radar screen frame's left corner
+d 00465678 ? g_tvFileName    # "tv.dat", the radar screen's glyphs
+d 00465680 ? g_radarOwnSideLetter    # "C", the locked contact's mark letter (own side, mark bit 2) (guess)
+d 00465684 ? g_radarAltitudeFormat    # "%d00", the locked target's altitude (100 m)
+d 0046568c ? g_radarSpeedFormat    # "%d0", the locked target's speed (10 km/h)
+d 00465690 ? g_radarDistanceFormat    # "%d.%d", the locked target's distance (km)
+d 00465698 ? g_radarClosingSpeedFormat    # "%d0", the closing speed (10 km/h)
+d 004657e0 ? g_readoutsAircraftShape    # the readouts' aircraft symbol (a shape for Shape_drawRotated)
+d 004657fc ? g_readoutsFileName    # "hminihud.dat", the readouts' frame
+d 0046580c ? g_readoutsPitchFormat    # "%2d", the readouts' pitch degrees
+d 00465810 ? g_readoutsSpeedFormat    # "%4d", the readouts' speed (km/h)
+d 00465814 ? g_readoutsHeightFormat    # "%3dp", the readouts' height above the ground
+d 0046581c ? g_readoutsAltitudeFormat    # "%4d", the readouts' altitude (m)
+d 00465820 ? g_readoutsRpm0Format    # "%3d", the readouts' first engine rpm (%)
+d 00465824 ? g_readoutsRpm1Format    # "%3d", the readouts' second engine rpm (%)
+d 0047e294 ? g_swBufferWidth    # the software target buffer's width, allocated (640)
+d 0047e296 ? g_swBufferHeight    # the software target buffer's height, allocated (480)
+d 0047e29a ? g_screenAspectDen    # the screen's aspect divisor: y scaled by [0x47E29C] / this (100)
+d 0047e29c ? g_screenAspectNum    # the screen's aspect multiplier: y scaled by this / [0x47E29A] (100)
+d 0047e29e ? g_swTargetWidth    # the software target's width (a new camera's view; mirrors set it)
+d 0047e2a0 ? g_swTargetHeight    # the software target's height (a new camera's view; mirrors set it)
+d 00480bb8 ? g_heyeDataRef    # the DataRef of heye.dat, the standby compass's card
+d 00480bbc ? g_savedViewCentre    # the view centre X, Y saved by CockpitItem_setCentre
+d 00480bc0 ? g_savedViewCentreExited    # the saved view centre's static exit guard bit
+d 00480ec8 ? g_cockpitViewTargetExited    # g_cockpitViewTarget's static exit guard bit
+d 00481380 ? g_secondHudFont    # a copy of the 8x8 font LoadCockpitFiles writes; never read (guess)
+d 00481384 ? g_secondHudBigFont    # a copy of the 8x16 font LoadCockpitFiles writes; never read (guess)
+d 00482dc8 ? g_radarMarkerX    # the radar screen marker's place across (14 bits = half the screen)
+d 00482ff0 ? g_radarCamera    # the radar screen's camera (the TV's and the scope's)
+d 004830f8 ? g_radarCornerNumber    # number in the radar frame's left corner (scope: distance >> 15)
+d 004830fc ? g_radarScreenUpdateClock    # the g_simClock when the radar screen's contacts are taken again
+d 00483100 ? g_radarMarkerY    # the radar screen marker's place up (14 bits = half the screen)
+d 00483104 ? g_radarCameraInitCall    # the InitCall that runs Init_00483104 (the radar camera's scene)
+d 00483110 ? g_radarCameraExited    # the radar camera's static exit guard bit
+d 00484d9c ? g_hminihudDataRef    # the DataRef of hminihud.dat, the readouts' frame
+
+# ------------------------- iteration 45 (su27-flanker-nostalgia): the views', the drivers' and the scene's globals ---
+d 00462a04 ? g_clipSaveVisible    # the driver's answer to the last ClipSave (one global for all saves)
+d 00464874 ? g_paletteEntries    # the Windows palette's 256 PALETTEENTRYs (R, G, B, flags)
+d 004656b0 ? g_glSmoothShading    # OpenGL: glShadeModel(GL_SMOOTH) is on (0 or 1)
+d 004656b4 ? g_glStippleEnabled    # OpenGL: GL_POLYGON_STIPPLE is enabled (0 or 1)
+d 004656b8 ? g_glBlendEnabled    # OpenGL: GL_BLEND is enabled (0 or 1)
+d 004656bc ? g_glRecordingStatic    # OpenGL: the static part is being recorded (display list 10000)
+d 004656c0 ? g_glPresenting    # OpenGL: Gl_present shows OpenGL's picture this frame
+d 004656c4 ? g_glCurrentFont    # OpenGL: the current font's index (Gl_setView picks it)
+d 004656c8 ? g_glFontLists    # OpenGL: each font's first display list (four)
+d 004656d8 ? g_glFonts    # OpenGL: the fonts that have display lists (three)
+d 004656e4 ? g_glFontCount    # OpenGL: how many fonts have display lists
+d 004656e8 ? g_glPixelFormat    # OpenGL: the PIXELFORMATDESCRIPTOR asked for
+d 00465710 ? g_glStippleCount    # OpenGL: how many patterns the stipple cache holds (of 16)
+d 00465714 ? g_glStippleCurrent    # OpenGL: the stipple cache's entry last given to glPolygonStipple
+d 0047e360 ? g_font8x16FileName    # "font8x16.fnt": the software driver's 8x16 font file
+d 0047e370 ? g_font8x8FileName    # "font8x8.fnt": the software driver's 8x8 font file
+d 0047e680 ? g_swBlitMaskFirst    # software blit: the mask of a row's first dword
+d 0047e684 ? g_swBlitMaskLast    # software blit: the mask of a row's last dword
+d 0047e688 ? g_swTextRows    # software text: the glyphs' rows to draw (after the clip)
+d 0047e68a ? g_swTextCount    # software text: the characters left to draw
+d 0047e692 ? g_swGlyphSize    # software text: one glyph's size in bytes (bytes per row * height)
+d 0047e696 ? g_swFontGlyphs    # software text: the font's glyph bits (the font + 6)
+d 0047e69a ? g_swBlitBytesPerRow    # software blit: the bits' bytes per row (wide blits lower it)
+d 0047e69e ? g_swBlitWidth    # software blit: the width in pixels
+d 0047e6a2 ? g_swBlitHeight    # software blit: the height in rows
+d 0047e6a4 ? g_swBlitDwords    # software blit: the dwords of a row
+d 0047e6a6 ? g_swBlitRowsLeft    # software blit: the rows left to draw
+d 0047e6a8 ? g_swSpanColours    # software fill: the row's colours or 8x8 pattern bytes
+d 0047e7a8 ? g_swSpanMasks    # software fill: the pattern's masks (mode 2; mode 5 at +0x40)
+d 0047e8a8 ? g_swSpanRow    # software fill: the current row (y; picks the pattern's row)
+d 0047e8aa ? g_swSpanRowPointer    # software fill: the current row's first byte in the target
+d 0048311c ? g_glFrameList    # OpenGL: the frame's display list (Gl_beginListC4 .. Gl_present)
+d 00483120 ? g_glDrawnCount    # OpenGL: things drawn since the last present (fewer than 6: no swap)
+d 00483128 ? g_glAlphaMap    # OpenGL: the pixel map of the colour indices to alpha (floats)
+d 00483528 ? g_glBlueMap    # OpenGL: the pixel map of the colour indices to blue (floats)
+d 00483928 ? g_glGreenMap    # OpenGL: the pixel map of the colour indices to green (floats)
+d 00483d28 ? g_glRedMap    # OpenGL: the pixel map of the colour indices to red (floats)
+d 00484128 ? g_glNextSymbolList    # OpenGL: the next symbol's display list (of the 255 Gl_init reserves)
+d 00484130 ? g_glOverlay    # OpenGL: the overlay (GlOverlay: 33 areas of the cockpit panorama)
+d 00484450 ? g_glStippleCache    # OpenGL: the 16 cached stipples (GlStipple, 0x88 bytes each)
+d 00462c88 ? g_sceneGlobalSlots    # the scene's 64 global slot words (slot 0: the night colour, 7)
+d 00465828 ? g_dotSymbol1x1    # the first of the 8 dot symbols (16 bytes each): one pixel
+d 00465e10 ? g_modelDistance    # the distance of the object being drawn (levels of detail, lights)
+d 00465e14 ? g_modelDrawFlags    # DrawModel's flags (bit 0 first model, 1 part/shadow, 0x10 winding)
+d 00465e18 ? g_modelHalfSize    # half the root model's size (set when the draw flags are 1)
+d 00465e20 ? g_defaultModelColours    # the colour table of a model without its own
+d 00465ea8 ? g_fillPatterns    # the fill patterns, 8 bytes each (SetPattern; items index them)
+d 00465ee8 ? g_shadowPattern    # the 0x55/0xAA checker fill pattern of the models' shadows
+d 0047bae0 ? g_controlsStickSymbol    # the controls indicator's stick symbol (a glyph)
+d 004628b4 ? g_externalViewShift    # the outside camera's shift in a ground unit's or ship's axes
+d 00463192 ? g_cockpitViewY    # the cockpit picture's y offset (g_cockpitViewX is the x)
+d 00463198 ? g_cockpitViewRect    # the cockpit's view rectangle (left, top, width, height)
+d 004631a0 ? g_cockpitLookX    # the cockpit picture's pan across in pixels (steps of 0x140)
+d 004631a4 ? g_cockpitLookY    # the cockpit picture's pan up in pixels (steps of 0xA0)
+d 004631a8 ? g_cockpitLookHeading    # the cockpit look's heading the camera turns by (0x4000 = 90 deg)
+d 004631ac ? g_cockpitLookPitch    # the cockpit look's pitch the camera turns by (0x4000 = 90 deg)
+d 004631b8 ? g_cockpitSceneBottoms    # the 3D picture's bottom y per pan column (the panel covers the rest)
+d 004631c8 ? g_padlockFloor    # the padlock's lowest look by the pan across: (x, y) pairs
+d 00463cec ? g_mapLabelNameFormat    # " %s": the map label's name line
+d 00463cf0 ? g_mapLabelSideFormat    # " %s": the map label's side line (measured)
+d 00463cf4 ? g_mapLabelSideFormat2    # " %s": the map label's side line (written again when widest)
+d 00463d1c ? g_viewGLoad    # the player's g in the cockpit; the palette fades dark/red towards it
+d 00463d20 ? g_viewEyeHeight    # the height of the frame's eye (each view's draw writes it)
+d 004640d8 ? g_sideTextMe    # "Me    ": the info line's and map label's side of the player
+d 004640e0 ? g_sideTextFriend    # "Friend": the info line's and map label's side of a friend
+d 004640e8 ? g_sideTextEnemy    # "Enemy ": the info line's and map label's side of an enemy
+d 004640f0 ? g_viewInfoFormat    # the view's info line: view, name, side, Spd, Hdg, Alt, Clm, time
+d 00464320 ? g_mapHeadingFormat    # "Hdg: %d": the map label's heading line
+d 00464330 ? g_mapSpeedFormat    # "Spd: %d": the map label's speed line
+d 00464340 ? g_mapAltitudeFormat    # "Alt: %ld": the map label's altitude line
+d 00464350 ? g_mapClimbFormat    # "Clm: %d": the map label's climb line
+d 004643d0 ? g_cockpitHiddenKind    # the subject's kind while it is hidden from its own cockpit's scene
+d 004643d4 ? g_helmetFileName    # "hhelmet.dat": the helmet sight's data file
+d 004643fc ? g_playerSide    # the player's side (a short, from the mission's header)
+d 00465960 ? g_cockpitViewFlags    # cockpit flags: bit 1 the cockpit is current, bit 0 a hit's shake
+d 00465968 ? g_cockpitClearedWord    # a short CockpitView::leave and DrawCockpitView clear; never read (guess)
+d 004659b0 ? g_peekReady    # 1 while no numpad-0 peek runs
+d 004659b4 ? g_peekSavedLookX    # the peek's saved g_cockpitLookX
+d 004659b8 ? g_peekSavedLookY    # the peek's saved g_cockpitLookY
+d 004659bc ? g_peekSavedCockpitState    # the peek's saved cockpit state
+d 004659c0 ? g_viewInfoNoSide    # "": the info line's side when nothing alive is looked at
+d 004659c4 ? g_viewInfoNoName    # "": the info line's name when nothing alive is looked at
+d 00468ff0 ? g_bigDigitGlyphs    # the ten big digits' glyphs (pointers; the clock view and the map)
+d 00469018 ? g_mapAircraftSymbols    # the map's aircraft symbols: 8 heading pointers per aircraft type
+d 00469cc0 ? g_mapSymbols    # the map's symbols, glyphs of 0x3F8 bytes (missile, cursor, kinds)
+d 0047e924 ? g_shipViewEye    # the ship camera's place: fractions of half length, height, width
+d 0047e998 ? g_cockpitItemBuffer    # the cockpit items' buffer, emptied before the shown ones are chosen
+d 00482318 ? g_lookGroundPointGuard    # the guard (bit 1) of CockpitView_command's static g_lookGroundPoint
+d 0048231c ? g_padlockPoint    # the padlocked point (an airfield's position or the ground point)
+d 00482320 ? g_lookGroundPoint    # CockpitView_command's static Vec3i: where the look meets the ground
+d 0048232c ? g_helmetDataRef    # the DataRef of hhelmet.dat (the helmet sight's glyph)
+d 00482334 ? g_padlockHoldFrames    # frames the padlock still holds while the target is out of sight
+d 00482354 ? g_viewTargetExitGuard    # the guard (bit 0) of g_viewTarget's static exit (run once)
+d 00482410 ? g_chaseCatchUpUntil    # chase view: until when (1/128 s) the camera catches up faster
+d 00482448 ? g_chasePlacedAt    # chase view: when (1/128 s) the camera was last placed
+
+# ------------------------- iteration 45 (su27-flanker-nostalgia): the aircraft's, the simulation's and the weapons' globals ---
+d 004623e0 ? g_engineTrails    # Each engine's smoke trail object while it burns (SimObject*[2])
+d 004623e8 ? g_engineSpinning    # Each engine spinning down and cooling after it stopped (short[2])
+d 004623ec ? g_engineBurntOut    # Each engine burnt out (900 degrees): never restarted (short[2])
+d 00462a68 ? g_collisionOwnRadius    # Collision check: the player's own radius added to others; 0 otherwise
+d 00462a6c ? g_collisionSkipFlagged    # Collision check's flag 8: skip the kinds with flag 0x2000
+d 00462a70 ? g_collisionQuery    # Collision check's GroundQuery (its distance read by the filter)
+d 00462a74 ? g_collisionMover    # Collision check: the object being checked
+d 00462a78 ? g_collisionNearestSteps    # Collision check: fewest steps until a ground object comes near (<= 8)
+d 00463818 ? g_gLoadMinSeen    # Smallest accel.y seen (every 4 steps): the g-meter's min needle
+d 0046381c ? g_gLoadMaxSeen    # Largest accel.y seen (every 4 steps): the g-meter's max needle
+d 00463824 ? g_leadingEdgeFlaps    # Leading-edge flaps' position 0..0x222 (moves 1/16 towards the target) (guess)
+d 00463828 ? g_leadingEdgeFlapsTarget    # Leading-edge flaps' target position (guess)
+d 0046382c ? g_playerEjections    # Player's ejections counted; not 0 keeps the view at flight's end
+d 00463868 ? g_switchEffectTable    # Full effect of each of the first four switches {drag, lift, pitch}
+d 004638b8 ? g_engineNozzles    # Each engine's nozzle in the aircraft's axes (Vec3s[2]): trail start
+d 004638d8 ? g_playerCollisionPoints    # The player's five collision points (own axes, world units; Vec3s[5])
+d 0046392c ? g_engineMaxThrust    # The engines' maximal (military) thrust
+d 00463934 ? g_engineAfterburnerThrust    # The engines' afterburner thrust
+d 004639c8 ? g_machDragTable    # The flight model's drag table by Mach (MachDragRow rows)
+d 00463b70 ? g_emptyMass    # The player's aircraft's empty mass << 12
+d 00463b74 ? g_qAreaFactor    # Area factor of qArea (dynamic pressure x this)
+d 00463b88 ? g_groundPoseHeight    # Drawn pose's height on the ground (regime 0), less the contact point
+d 00463b8c ? g_groundContactPoint    # Touchdown contact point in the aircraft's axes (Vec3s)
+d 00463b98 ? g_machLimitTable    # The flight model's limit table by Mach (MachLimitRow rows)
+d 00463d08 ? g_paletteFadeLevel    # Palette fade (black/red) level, follows 0x463D1C; a hit sets -0x200
+d 00464400 ? g_lenientLanding    # Mission option 1: lenient touchdown (vy to -24, nose to -0x593)
+d 00464414 ? g_missionHeaderFlagB    # Mission header +0xB == 1: a player without stores' drag gets kind 0xFF (guess)
+d 004647c4 ? g_newestAiAircraftFlags    # Address of the newest AI aircraft's flags (read nowhere known)
+d 0046564c ? g_poseSendClock    # Clock at which the pose-part counter last counted
+d 00465650 ? g_poseSendCounter    # Pose-part counter 6..0: whole pose (0x80) sent at 0, else short
+d 00465918 ? g_sideColoursA    # Model colour word per side (aircraft draw state word 10)
+d 00465928 ? g_sideColoursB    # Model colour word per side (aircraft draw state word 11)
+d 00465964 ? g_cockpitShakeFrames    # Cockpit shake frames left (hit 5/9, overload 2, cobra 3); bit 0 shifts
+d 004663c8 ? g_crashWarhead    # Warhead an aircraft's crash or explosion explodes with
+d 0047babc ? g_viewKeysBlocked    # 1 after entering long-range/ground mode: keypad view keys 0xF000 wait
+d 0047e98c ? g_collisionMoverDirection    # Collision check: the mover's direction (velocity normalised; Vec3s)
+d 00481d18 ? g_switchDrag    # Drag added by the switches' moving parts (updateSwitches)
+d 00481d1c ? g_switchLift    # Lift added by the switches' moving parts (updateSwitches)
+d 00481d20 ? g_switchPitchMoment    # Pitch moment taken by the switches' moving parts (updateSwitches)
+d 00481d24 ? g_wheelBrakeFriction    # Wheel brakes' friction: 0x800 while switch 0x100 (wheel brakes) held
+d 004621d0 ? g_blankObjectName    # " ": the name of an object without one
+d 004628c0 ? g_trailRibbonCorners    # Corners of one ribbon piece in the projected pairs (4 indices)
+d 004638b0 ? g_pilotOffset    # Pilot's eye and seat in the aircraft's axes (Vec3s): camera, ejection
+d 00465718 ? g_ejectionSeatMotion    # Motion of the ejection seat (EjectionMotion)
+d 00465728 ? g_parachuteMotion    # Motion of the pilot's parachute (EjectionMotion)
+d 00482858 ? g_objectListExitGuard    # Bit 0: g_objectList's static exit has run
+d 004645fc ? g_rocketHits    # Count of rocket hits (warhead kind 6); not read (guess)
+d 00466ab0 ? g_r27LaterMotorTable    # R-27R/T motor table from the format after 'FM12' (MotorStep)
+d 00467070 ? g_weaponTypeR27R    # g_weaponTypes' entry of the R-27R
+d 004670b8 ? g_weaponTypeR27T    # g_weaponTypes' entry of the R-27T
+
+# ------------------------- iteration 45 (su27-flanker-nostalgia): the world's and the mission's globals ---
+d 00463608 ? g_legacyFifthAirfield    # Airfield put in slot 5 for files before 'FM15' (SetupAirfield5)
+d 00463830 ? g_playerPartHealth    # Damage points left of each part of the player that can fail (shorts)
+d 00464404 ? g_viewKeysAllowed    # Bit 0: F-keys choose views (mission option, track playing); bit 12
+d 00464408 ? g_flyOnAllowed    # Mission option 4: flying on after the flight's end allowed (guess)
+d 0046440c ? g_aircraftToCome    # Aircraft of all flight groups still to spawn
+d 00464410 ? g_debriefEventsLengthPos    # debrf.tmp's position where the events' length is written
+d 00464418 ? g_netPlayerGroup    # Flight group of the other network player (control 6 fills it)
+d 0046441c ? g_netPlayerRoute    # Route of the other network player (control 7 fills its waypoints)
+d 00464428 ? g_mitHeaderName    # The '.mit' header's name (string block, never freed)
+d 00464444 ? g_targetMarkCopies    # Copies of the target marks read (Debrief writes them back)
+d 00464448 ? g_flightGroupNumber    # Flight groups' running number (4 bits)
+d 00464454 ? g_missionExtraHeaderSize    # Size of the header before the mission's ('.mit'; never reset)
+d 00464464 ? g_map0LibraryFileName    # "map0.lbb": the library Mission::read opens (fatal 3 if missing)
+d 00464470 ? g_savedAtFormat    # "Saved at Day/Time: %2.2d/%2.2d:%2.2d:%2.2d from %s": save note
+d 004644a8 ? g_savedMissionSuffix    # "_sav.mis": suffix of a saved mission's file name
+d 004644b4 ? g_saveMissionDialogTitle    # "New Mission File Saving": the save dialog's title
+d 004644cc ? g_missionExtension    # "mis": the save dialog's default extension
+d 004644d0 ? g_missionFolder    # ".\mission": the save dialog's folder
+d 00464638 ? g_savedGamesRegistryRoot    # Registry root key of the saved games (HKEY_LOCAL_MACHINE)
+d 0051afec ? g_approachLastSin    # Sine of the last heading Approach::point was given
+d 0051aff0 ? g_approachLastCos    # Cosine of the last heading Approach::point was given
+d 004628e8 ? g_sunImage    # The sun's picture (NULL: none loaded)
+d 00462a80 ? g_altRegionLogFormat    # "AltRegion = %ld": log of a region height outside 0..2000
+d 00462a90 ? g_groundDotPoints    # Ground dots' 24 points (4 shorts each) in the camera's terrain frame
+d 00465738 ? g_terrainDetail    # Terrain's detail level (above 5: points drawn as pixels)
+d 00465748 ? g_terrainFocus    # How far ahead of the camera distances are measured (1/256)
+d 00465750 ? g_terrainTileRadii    # A terrain tile's radius by level, for the sphere test
+d 00465848 ? g_terrainPointSymbol    # Symbol of the terrain's points at low detail
+d 00465868 ? g_farObjectGlyph    # Glyph of a far object (SimObject, CellObjects, DrawModel)
+d 00465dd8 ? g_terrainBlockZ    # Current tile's map block z (16 per level-0 tile)
+d 00465ddc ? g_terrainBlockX    # Current tile's map block x (16 per level-0 tile)
+d 00465de0 ? g_terrainTileDistance    # Camera's distance to the current tile's centre
+d 00465dec ? g_mapBlockNameFormat    # "%3.3x%3.3x.map": a level-0 map block's file name
+d 00465dfc ? g_mapBlockQuarterNameFormat    # "%3.3x%3.3x%1x.map": a map block quarter's file name
+d 0047ba80 ? g_cloudKinds    # Object kinds of the clouds (8 dwords, picked by NextRandom() & 7)
+d 0047bab0 ? g_modelLodShift    # Shift of a near model's distance for its level of detail
+d 0047bab4 ? g_sunGlare    # Sun's glare: 0 unless the camera looks almost at the sun
+d 0047bab8 ? g_sunGlareMax    # Sun glare's most: sin^2 of the sun's elevation (at most 0x4000)
+d 0047bac8 ? g_skyBandTable    # Sky's band table (Sky draw reads it via Camera.unknownDD) (guess)
+d 00484cd0 ? g_terrainTileReach    # How far a tile of each level 0..6 is drawn (ushort[7])
+d 00484ce0 ? g_terrainTileEdgeX    # Level-0 tile's edge along the map's x in camera space (Vec3i)
+d 00484cf0 ? g_terrainTileEdgeZ    # Level-0 tile's edge along the map's z in camera space (Vec3i)
+d 00484d00 ? g_terrainTileDrop    # Level-0 tile items' drop along the up axis, 0x200 units (Vec3i)
+d 00484d90 ? g_radarMapCentre    # Radar map's centre: the point the radar camera looks at (Vec3i)
+
+# ------------------------- iteration 45 (su27-flanker-nostalgia): the core's, the network's, the math's and the CRT's globals ---
+d 00462a20 ? g_dataFileFlags    # Bit 0: a missing data file is a fatal error (LoadFileInto)
+d 00462af8 ? g_shapeLibraryFileName    # "shplib.bin": the object kinds' records
+d 00462b04 ? g_shapeLibraryArchiveName    # "shplib.lbb": the shapes' library
+d 00462b40 ? g_newPlacement    # MemAlloc's placement pointer: when set, new returns it (never set)
+d 00462d04 ? g_drawRandomSeed    # Seed of DrawRandom, the drawing's own random generator
+d 004645dc ? g_objectsAdded    # Objects added by AddObject/AddObjectWithId (never counted down)
+d 004645e0 ? g_objectIdStep    # What AddObject adds to the last id for the next one (12 bits)
+d 004645e4 ? g_lastObjectId    # The id AddObject gave last (12 bits plus g_ownIdBase's top nibble)
+d 004645f0 ? g_objectMessageQueue    # Queue of the objects' messages (queueMessage; Sim::mainLoop delivers)
+d 004654ec ? g_libraryMagic    # "BSGLIB": a library file's header tag
+d 004654f4 ? g_libraryExtension    # ".lbb": Library_open's default extension
+d 00465910 ? g_defaultExtensionBuffer    # DefaultExtension's result buffer
+d 00480ca8 ? g_programPath    # FSIM.LBB's own path (GetModuleFileName; GamePath replaces its name)
+d 00462454 ? g_sinTable    # Sin's table: 0x201 ushorts over a quarter turn
+d 00462658 ? g_atan2Table    # Atan2's table of ushorts
+d 0047e280 ? g_convexEpsilonFactorA    # Convex cut: first factor of epsilon (double)
+d 0047e288 ? g_convexEpsilonFactorB    # Convex cut: second factor of epsilon (double)
+d 0051aff8 ? g_convexEpsilonSquared    # Convex cut: epsilon squared (set, never read)
+d 0051b000 ? g_convexPointCount    # Convex cut: the number of points of the call
+d 0051b008 ? g_convexEpsilon    # Convex cut: area tolerance (factor A x factor B; double)
+d 0051b010 ? g_convexCutPoints    # Convex cut: the points the cut reads (2 doubles each; = call's)
+d 0051b014 ? g_convexCallPoints    # Convex cut: the points given to the call (2 doubles each)
+d 00464210 ? g_otherPlayerQuitMessage    # "The other player has quit the mission..." message
+d 004642a0 ? g_connectionLostMessage    # "Network connection lost. You need..." message
+d 004643f0 ? g_lastClockSent    # g_simTimeMs of the last clock the host sent (sendClock)
+d 004643f4 ? g_lastClockSync    # timeGetTime of the last clock correction (syncClock)
+d 004646ac ? g_lastStatesClock    # Step (g_simClock) of the last states sent
+d 004658c8 ? g_netJoinStep    # Joining player's step: 0 no socket, 1 join to send, 2 wait for table
+d 004658cc ? g_netMaxSilence    # Largest silence of a player seen by send (ms; debug output)
+d 004658d0 ? g_netMaxQueue    # Largest queue of waiting packets seen by send (debug output)
+d 004658d4 ? g_netMaxTries    # Largest number of tries seen by send (debug output)
+d 004658d8 ? g_netTriesFormat    # "NTry: %d": debug output of send
+d 004658e4 ? g_netQueueFormat    # "Queue: %d": debug output of send
+d 004658f0 ? g_netLastUpdateFormat    # "Last update: %d": debug output of send
+d 00484da0 ? g_netJoinDeadline    # Until when (timeGetTime) the join waits for the host's table
+d 00462000 ? g_crtXcA    # __xc_a: start of the C++ initialisers' table
+d 00462190 ? g_crtXcZ    # __xc_z: end of the C++ initialisers' table
+d 00462194 ? g_crtXiA    # __xi_a: start of the C initialisers' table (none)
+d 00462198 ? g_crtXiZ    # __xi_z: end of the C initialisers' table
+d 0047e8b0 ? g_crtOnexitLock    # __onexit's lock count (Win32s only)
+d 0047e8b4 ? g_crtOnexitBusy    # __onexit's busy counter (Win32s only)
+d 0047e8c0 ? g_crtDoWildcard    # _dowildcard: expand wildcards in __getmainargs
+d 0047e8c4 ? g_crtNewMode    # _newmode: given to __getmainargs
+d 0047e8c8 ? g_crtDefaultMatherr    # __defaultmatherr: 0 installs the program's _matherr
+d 0047e8cc ? g_crtCommode    # _commode: default commit mode of streams
+d 0047e8d0 ? g_crtFmode    # _fmode: default file translation mode
+d 0051b018 ? g_crtAdjustFdiv    # Copy of MSVCRT's _adjust_fdiv (Pentium FDIV fix)
+d 0051b01c ? g_crtOnexitEnd    # __onexitend: end of the onexit table
+d 0051b020 ? g_crtOnexitBegin    # __onexitbegin: start of the onexit table
